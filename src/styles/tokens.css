@@ -1,0 +1,25 @@
+/* Todas as cores e medidas do app. Mudar a aparência começa por aqui. */
+:root {
+  --bg: #16213a;
+  --surface: #202d4b;
+  --surface-strong: #2c3b5e;
+  --line: #43537a;
+  --text: #f7f3e8;
+  --text-soft: #b9c3da;
+
+  --accent: #f2b632;
+  --on-accent: #16213a;
+
+  /* Bola que já saiu: clara, como uma bola de verdade. */
+  --ball: #f7f3e8;
+  --on-ball: #16213a;
+
+  --good: #1f7a4d;
+  --bad: #c23a32;
+  --bad-text: #ffaba3;
+  --on-status: #ffffff;
+
+  --radius: 10px;
+  --gap: 16px;
+  --font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}

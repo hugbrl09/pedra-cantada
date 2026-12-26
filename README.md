@@ -1,0 +1,51 @@
+# Pedra Cantada
+
+Painel para acompanhar o bingo da família. Quem canta os números toca na bola que
+saiu, e o app responde na hora se ela já tinha saído, quem bateu e quanto é o prêmio.
+
+É um PWA: um site que se instala no Android e no iPhone e funciona sem internet
+depois de aberto uma vez. As partidas ficam salvas só no próprio celular.
+
+## O que faz
+
+- **Painel:** marca as bolas chamadas, avisa quando uma repete, desfaz enganos
+- **Conferir:** toca nos números da cartela e diz se bateu e em qual bola fechou
+- **Bolas:** lista o que deve estar na mesa e no globo, para achar bola perdida
+- **Ganhadores:** guarda quem bateu, aponta empates e desempata na pedra maior
+- **Caixa:** soma as cartelas vendidas e divide o prêmio
+
+## Regras do jogo
+
+- Cartela 5x5 com FREE no meio. O globo pode ter 75 ou 90 bolas.
+- Valem horizontal, vertical, cartela cheia e, se escolhido na criação, diagonal.
+- A regra é por cartela, não por pessoa: a cartela que já bateu numa linha só ganha
+  de novo com cartela cheia.
+- As bolas da pedra maior não contam como chamadas.
+
+## Rodar
+
+Precisa do Node 24.
+
+```bash
+npm install
+npm run dev           # no computador
+npm run dev:celular   # para abrir no celular pela mesma rede Wi-Fi
+npm run check         # tipos, lint e testes
+npm run build         # gera o site em dist/
+```
+
+O modo offline só existe na versão gerada (`npm run build && npm run preview`) e
+precisa de HTTPS ou `localhost`.
+
+## Organização
+
+| Pasta | Conteúdo |
+|---|---|
+| `src/domain` | Regras do bingo, sem depender de tela |
+| `src/storage` | Salvamento no celular |
+| `src/app` | Estado, rotas e recursos do aparelho |
+| `src/screens` | Telas |
+| `src/components` | Peças usadas em várias telas |
+| `src/styles/tokens.css` | Todas as cores e medidas |
+
+Para trocar o ícone, edite `public/icon.svg` e rode `npm run icons`.
