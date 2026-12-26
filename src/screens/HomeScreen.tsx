@@ -45,7 +45,10 @@ export function HomeScreen() {
   return (
     <main className="page">
       <header className="home-header">
-        <h1>Pedra Cantada</h1>
+        <h1>
+          <span>Pedra </span>
+          <span>Cantada</span>
+        </h1>
         <p>O painel do bingo da família.</p>
       </header>
 
@@ -60,7 +63,7 @@ export function HomeScreen() {
 
       {active && (
         <button type="button" className="resume" onClick={() => go(matchHash(active.id))}>
-          <span className="resume-ball">{last ? ballLabel(last.number) : 'Início'}</span>
+          <span className="resume-ball ink">{last ? ballLabel(last.number) : 'Início'}</span>
           <span className="resume-text">
             <strong>Continuar partida</strong>
             <span>

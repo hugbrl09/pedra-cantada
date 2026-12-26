@@ -56,4 +56,7 @@ Quem já instalou vê o botão Atualizar na tela inicial do app.
 | `src/components` | Peças usadas em várias telas |
 | `src/styles/tokens.css` | Todas as cores e medidas |
 
-Para trocar o ícone, edite `public/icon.svg` e rode `npm run icons`.
+Para trocar o ícone, edite `public/icon.svg` e rode `npm run icons`. A textura de papel
+sai de `npm run papel`.
+
+As fontes Libre Baskerville e Work Sans são livres (SIL Open Font License 1.1).

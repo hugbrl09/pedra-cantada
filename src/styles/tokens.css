@@ -1,25 +1,45 @@
+/* As fontes vão dentro do app, só com o alfabeto latino, para abrir offline. */
+@font-face {
+  font-family: 'Libre Baskerville';
+  font-weight: 400;
+  font-display: swap;
+  src: url('@fontsource/libre-baskerville/files/libre-baskerville-latin-400-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Libre Baskerville';
+  font-weight: 700;
+  font-display: swap;
+  src: url('@fontsource/libre-baskerville/files/libre-baskerville-latin-700-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Work Sans';
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('@fontsource-variable/work-sans/files/work-sans-latin-wght-normal.woff2') format('woff2');
+}
+
 /* Todas as cores e medidas do app. Mudar a aparência começa por aqui. */
 :root {
-  --bg: #16213a;
-  --surface: #202d4b;
-  --surface-strong: #2c3b5e;
-  --line: #43537a;
-  --text: #f7f3e8;
-  --text-soft: #b9c3da;
+  /* O papel azul da cartela e a tinta preta impressa nele. */
+  --paper: #8fd0f3;
+  --paper-light: #d9f0fc;
+  --white: #ffffff;
+  --ink: #0d1c2b;
+  --ink-soft: #1f3d55;
 
-  --accent: #f2b632;
-  --on-accent: #16213a;
+  /* O carimbo que marca as bolas. */
+  --stamp: rgb(236 74 148 / 0.85);
 
-  /* Bola que já saiu: clara, como uma bola de verdade. */
-  --ball: #f7f3e8;
-  --on-ball: #16213a;
+  --good: #17663f;
+  --good-stamp: rgb(46 170 104 / 0.8);
+  --bad: #c4161c;
+  --on-dark: #ffffff;
 
-  --good: #1f7a4d;
-  --bad: #c23a32;
-  --bad-text: #ffaba3;
-  --on-status: #ffffff;
+  --texture: url('../assets/papel.webp');
 
-  --radius: 10px;
-  --gap: 16px;
-  --font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --radius: 12px;
+  --serif: 'Libre Baskerville', Georgia, serif;
+  --sans: 'Work Sans', system-ui, sans-serif;
 }

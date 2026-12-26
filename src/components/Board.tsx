@@ -27,7 +27,7 @@ export function Board({ globeSize, markOf, onTap }: BoardProps) {
         aria-label={`${ballLabel(number)}, ${SPOKEN[mark]}`}
         onClick={() => onTap(number)}
       >
-        {number}
+        <span className="ink">{number}</span>
       </button>
     );
   };

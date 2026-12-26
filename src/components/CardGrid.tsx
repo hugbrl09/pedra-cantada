@@ -54,7 +54,7 @@ export function CardGrid({ match, card, line, activeCell, onTap }: CardGridProps
             aria-current={cell === activeCell || undefined}
             onClick={() => onTap(cell)}
           >
-            {isFree ? 'FREE' : number}
+            <span className="ink">{isFree ? 'FREE' : number}</span>
           </button>
         );
       })}
