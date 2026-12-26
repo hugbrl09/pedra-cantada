@@ -58,50 +58,54 @@ export function PanelTab({ match, update, show }: TabProps) {
 
   return (
     <>
-      <section className="last" aria-label="Última bola">
-        <div className="last-top">
-          <div aria-live="polite">
-            {last ? (
-              // A chave refaz o elemento, e com ele a batida do carimbo.
-              <div key={last.number} className="last-ball">
-                <BigBall number={last.number} />
-              </div>
-            ) : (
-              <p className="last-empty">Toque na bola que saiu</p>
+      <div className="panel">
+        <section className="last" aria-label="Última bola">
+          <div className="last-top">
+            <div aria-live="polite">
+              {last ? (
+                // A chave refaz o elemento, e com ele a batida do carimbo.
+                <div key={last.number} className="last-ball">
+                  <BigBall number={last.number} />
+                </div>
+              ) : (
+                <p className="last-empty">Toque na bola que saiu</p>
+              )}
+            </div>
+            {last && !finished && (
+              <button
+                type="button"
+                className="button button-small"
+                aria-label={`Desfazer ${ballLabel(last.number)}`}
+                onClick={() => uncall(last.number)}
+              >
+                Desfazer
+              </button>
             )}
           </div>
-          {last && !finished && (
-            <button
-              type="button"
-              className="button button-small"
-              aria-label={`Desfazer ${ballLabel(last.number)}`}
-              onClick={() => uncall(last.number)}
-            >
-              Desfazer
+          {previous.length > 0 && (
+            <ol className="previous" aria-label="Bolas anteriores">
+              <li className="previous-title" aria-hidden="true">
+                Antes dela
+              </li>
+              {previous.map((call) => (
+                <li key={call.number} aria-label={ballLabel(call.number)}>
+                  {call.number}
+                </li>
+              ))}
+            </ol>
+          )}
+        </section>
+
+        <div>
+          <Board globeSize={match.globeSize} markOf={markOf} onTap={tap} />
+
+          {match.globeSize === 75 && !finished && (
+            <button type="button" className="link" onClick={() => update(expandGlobe)}>
+              Saiu uma bola acima de 75? Mudar para 90 bolas
             </button>
           )}
         </div>
-        {previous.length > 0 && (
-          <ol className="previous" aria-label="Bolas anteriores">
-            <li className="previous-title" aria-hidden="true">
-              Antes dela
-            </li>
-            {previous.map((call) => (
-              <li key={call.number} aria-label={ballLabel(call.number)}>
-                {call.number}
-              </li>
-            ))}
-          </ol>
-        )}
-      </section>
-
-      <Board globeSize={match.globeSize} markOf={markOf} onTap={tap} />
-
-      {match.globeSize === 75 && !finished && (
-        <button type="button" className="link" onClick={() => update(expandGlobe)}>
-          Saiu uma bola acima de 75? Mudar para 90 bolas
-        </button>
-      )}
+      </div>
 
       {alert?.kind === 'repetida' && (
         <Dialog tone="alerta" title="Já saiu!" onClose={() => setAlert(null)}>

@@ -43,7 +43,7 @@ export function HomeScreen() {
   const last = active?.calls.at(-1);
 
   return (
-    <main className="page">
+    <main className="page home">
       <header className="home-header">
         <h1>
           <span>Pedra </span>
@@ -107,9 +107,10 @@ export function HomeScreen() {
         </section>
       )}
 
-      {offlineReady && (
-        <p className="home-footer">Pronto para usar sem internet neste celular.</p>
-      )}
+      {/* Sempre presente, para a tela não pular quando o texto aparece. */}
+      <p className="home-footer">
+        {offlineReady && 'Pronto para usar sem internet neste celular.'}
+      </p>
 
       {deleting && (
         <Confirm
