@@ -81,6 +81,12 @@ button:disabled {
   gap: 12px;
 }
 
+.install {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
 .steps {
   padding-left: 1.4em;
 }

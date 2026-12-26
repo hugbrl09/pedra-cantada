@@ -1,73 +1,69 @@
 import { useState } from 'react';
-import { detectPlatform, useInstall, type Platform } from '../app/device';
+import { detectPlatform, hasInstallPopup, openInstallPopup, useInstall } from '../app/device';
 import { Dialog } from './Dialog';
 
-const STEPS: Record<Platform, string[]> = {
-  ios: [
-    'Abra esta página no Safari.',
-    'Toque em Compartilhar (quadrado com seta para cima). Se não aparecer, toque antes nos três pontos.',
-    'Role a lista e toque em Adicionar à Tela de Início.',
-    'Confirme em Adicionar.',
-  ],
-  android: [
-    'Abra esta página no Chrome.',
-    'Toque no menu de três pontos.',
-    'Toque em Instalar app ou Adicionar à tela inicial.',
-  ],
-  outro: [
-    'Abra esta página no Chrome ou no Edge.',
-    'Clique no ícone de instalar, na barra de endereço.',
-  ],
-};
-
-/** Um toque abre a instalação do navegador; sem ela, mostra os passos. */
+/** Abre o popup de instalação do próprio navegador. */
 export function InstallButton() {
-  const { installed, openPopup } = useInstall();
-  const [showingSteps, setShowingSteps] = useState(false);
+  const { installed, request, status } = useInstall();
   if (installed) return null;
+  if (!hasInstallPopup()) return <InstallSteps />;
 
-  const platform = detectPlatform(navigator.userAgent, navigator.maxTouchPoints);
-
+  const waiting = status === 'esperando';
   return (
-    <>
+    <div className="install">
       <button
         type="button"
         className="button button-large"
-        onClick={openPopup ?? (() => setShowingSteps(true))}
+        disabled={waiting}
+        onClick={openInstallPopup}
       >
-        Instalar o app
+        {waiting ? 'Abrindo a instalação…' : 'Instalar o app'}
       </button>
+      {status === 'demorou' && (
+        <p className="hint" role="status">
+          {request
+            ? 'Instalação liberada. Toque em Instalar o app.'
+            : 'O navegador ainda não liberou a instalação. Se o app já está neste aparelho, abra pelo ícone dele. Se não, espere meio minuto ou recarregue a página e toque de novo.'}
+        </p>
+      )}
+    </div>
+  );
+}
 
-      {showingSteps && (
-        <Dialog title="Instalar o app" onClose={() => setShowingSteps(false)}>
+const IPHONE_STEPS = [
+  'Abra esta página no Safari.',
+  'Toque em Compartilhar (quadrado com seta para cima). Se não aparecer, toque antes nos três pontos.',
+  'Role a lista e toque em Adicionar à Tela de Início.',
+  'Confirme em Adicionar.',
+];
+const OTHER_STEPS = ['Abra esta página no Chrome.', 'Toque em Instalar o app.'];
+
+/** Só para navegadores sem popup de instalação, como os do iPhone. */
+function InstallSteps() {
+  const [open, setOpen] = useState(false);
+  const iphone = detectPlatform(navigator.userAgent, navigator.maxTouchPoints) === 'ios';
+  return (
+    <>
+      <button type="button" className="button button-large" onClick={() => setOpen(true)}>
+        {iphone ? 'Como instalar no iPhone' : 'Como instalar'}
+      </button>
+      {open && (
+        <Dialog title="Como instalar" onClose={() => setOpen(false)}>
           <ol className="steps">
-            {STEPS[platform].map((step) => (
+            {(iphone ? IPHONE_STEPS : OTHER_STEPS).map((step) => (
               <li key={step}>{step}</li>
             ))}
           </ol>
-          {platform === 'ios' && (
+          {iphone && (
             <p className="hint">
               Instale antes de começar a partida: o que foi marcado no Safari pode não aparecer no app
               instalado.
             </p>
           )}
           <div className="dialog-actions">
-            <button type="button" className="button" onClick={() => setShowingSteps(false)}>
+            <button type="button" className="button" onClick={() => setOpen(false)}>
               Fechar
             </button>
-            {openPopup && (
-              // O navegador pode liberar a instalação com esta janela já aberta.
-              <button
-                type="button"
-                className="button button-primary"
-                onClick={() => {
-                  setShowingSteps(false);
-                  openPopup();
-                }}
-              >
-                Instalar agora
-              </button>
-            )}
           </div>
         </Dialog>
       )}
