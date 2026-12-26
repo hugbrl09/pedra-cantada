@@ -3,7 +3,7 @@ import { useWakeLock } from '../app/device';
 import { formatDay } from '../app/format';
 import { go, matchHash, replaceWith, TABS, type MatchView, type Tab } from '../app/route';
 import { store } from '../app/store';
-import type { CardCheck } from '../domain/wins';
+import { cellsOf, EMPTY_CARD, type Card, type CardLine } from '../domain/card';
 import type { Match } from '../domain/types';
 import { BallsTab } from './match/BallsTab';
 import { CashTab } from './match/CashTab';
@@ -20,15 +20,21 @@ const TAB_LABEL: Record<Tab, string> = {
   caixa: 'Caixa',
 };
 
-export interface CheckDraft extends CardCheck {
+export interface CheckDraft {
   cardId: string;
+  card: Card;
+  line: CardLine;
+  /** Casa que vai receber o próximo número. */
+  activeCell: number | null;
 }
+
+const FIRST_LINE: CardLine = { pattern: 'horizontal', index: 0 };
 
 export const EMPTY_DRAFT: CheckDraft = {
   cardId: '',
-  pattern: 'horizontal',
-  numbers: [],
-  withFree: false,
+  card: EMPTY_CARD,
+  line: FIRST_LINE,
+  activeCell: cellsOf(FIRST_LINE)[0]!,
 };
 
 export interface TabProps {

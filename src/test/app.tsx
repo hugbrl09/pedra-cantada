@@ -21,6 +21,15 @@ export async function callBalls(...labels: string[]) {
   }
 }
 
+/** Escolhe números na aba Conferir, na ordem em que o app pede. */
+export async function fillCard(...labels: string[]) {
+  for (const label of labels) {
+    const choice = document.querySelector(`button[aria-label="Pôr ${label}"]`);
+    if (!choice) throw new Error(`${label} não está entre as opções`);
+    await user.click(choice);
+  }
+}
+
 export async function startMatch(options: { globe90?: boolean } = {}) {
   render(<App />);
   await tap('Nova partida');

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { matchWith } from '../test/helpers';
+import { matchWith, PHOTO_CARD } from '../test/helpers';
 import {
   ballLabel,
   callNumber,
@@ -64,12 +64,12 @@ describe('desmarcar', () => {
   });
 
   it('protege números usados numa vitória', () => {
-    const won = registerWin(matchWith([1, 2, 3, 4, 5, 60]), {
+    const won = registerWin(matchWith([10, 2, 12, 6, 1, 60]), {
       id: 'w', now: 1, cardId: '001', playerName: '',
-      pattern: 'vertical', numbers: [1, 2, 3, 4, 5], withFree: false,
+      card: PHOTO_CARD, line: { pattern: 'vertical', index: 0 },
     });
     if (!won.ok) throw new Error(won.reason);
-    expect(uncallNumber(won.match, 3)).toEqual({ status: 'em-uso', cardId: '001' });
+    expect(uncallNumber(won.match, 12)).toEqual({ status: 'em-uso', cardId: '001' });
     expect(uncallNumber(won.match, 60).status).toBe('desmarcada');
     expect(uncallNumber(won.match, 61).status).toBe('recusada');
   });

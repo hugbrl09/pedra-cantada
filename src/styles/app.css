@@ -189,7 +189,7 @@ button:disabled {
   font-weight: 600;
 }
 
-input:not([type='checkbox']) {
+input {
   width: 100%;
   min-width: 0;
   min-height: 48px;
@@ -263,20 +263,6 @@ input[aria-invalid='true'] {
 .choice-option[aria-pressed='true'] {
   background: var(--accent);
   color: var(--on-accent);
-}
-
-.toggle {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 44px;
-}
-
-.toggle input {
-  width: 24px;
-  height: 24px;
-  margin: 0;
-  accent-color: var(--accent);
 }
 
 /* Início ---------------------------------------------------------------- */
@@ -549,19 +535,6 @@ input[aria-invalid='true'] {
   font-weight: 800;
 }
 
-.cell-certo {
-  background: var(--good);
-  color: var(--on-status);
-  font-weight: 800;
-}
-
-.cell-errado {
-  background: var(--bad);
-  color: var(--on-status);
-  font-weight: 800;
-  text-decoration: line-through;
-}
-
 .board-extra {
   display: flex;
   flex-direction: column;
@@ -580,8 +553,8 @@ input[aria-invalid='true'] {
 .check-setup {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding-bottom: 10px;
+  gap: 8px;
+  padding-bottom: 6px;
 }
 
 .check-setup .field {
@@ -592,6 +565,126 @@ input[aria-invalid='true'] {
 
 .check-setup .field label {
   flex: none;
+}
+
+.check-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.check-card .verdict {
+  margin-top: 8px;
+}
+
+.card {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
+}
+
+.card-letter {
+  color: var(--accent);
+  font-size: 1.125rem;
+  font-weight: 800;
+  line-height: 24px;
+  text-align: center;
+}
+
+.card-cell {
+  min-width: 0;
+  /* Encolhe em telas baixas para a cartela e os números caberem juntos. */
+  height: clamp(34px, calc((100dvh - 474px) / 5), 52px);
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--text-soft);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+/* A linha que está sendo conferida. */
+.card-cell.in-line {
+  box-shadow: inset 0 0 0 2px var(--line);
+  background: var(--surface-strong);
+  color: var(--text);
+}
+
+.card-cell.free {
+  font-size: 0.875rem;
+}
+
+.card-cell.in-line.free,
+.card-cell.in-line.certo {
+  box-shadow: none;
+  background: var(--good);
+  color: var(--on-status);
+}
+
+.card-cell.in-line.errado {
+  box-shadow: none;
+  background: var(--bad);
+  color: var(--on-status);
+  text-decoration: line-through;
+}
+
+.card-cell.active {
+  box-shadow: inset 0 0 0 3px var(--accent);
+}
+
+.picker {
+  position: sticky;
+  bottom: calc(60px + env(safe-area-inset-bottom));
+  margin: 0 -12px -12px;
+  padding: 6px 12px 10px;
+  background: var(--bg);
+}
+
+.picker-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  margin-bottom: 6px;
+  line-height: 1.25;
+}
+
+.picker-head p {
+  color: var(--text-soft);
+  font-size: 0.875rem;
+}
+
+.picker-head .link {
+  flex: none;
+}
+
+.picker-numbers {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
+}
+
+.picker-numbers button {
+  min-width: 0;
+  height: clamp(38px, 6.2dvh, 48px);
+  padding: 0;
+  border: 0;
+  border-radius: 22px;
+  background: var(--ball);
+  color: var(--on-ball);
+  font-size: 1.1875rem;
+  font-weight: 700;
+}
+
+.picker-numbers button:disabled {
+  opacity: 0.25;
+}
+
+.picker-numbers button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 .blocked {
@@ -840,6 +933,27 @@ input[aria-invalid='true'] {
 
   .check-setup {
     max-width: 560px;
+  }
+
+  .check-card {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+    gap: 28px;
+  }
+
+  .card-cell {
+    height: 60px;
+  }
+
+  .picker {
+    position: static;
+    margin: 0;
+    padding: 0;
+  }
+
+  .picker-numbers button {
+    height: 56px;
   }
 }
 

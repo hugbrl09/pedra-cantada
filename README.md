@@ -11,14 +11,15 @@ depois de aberto uma vez. As partidas ficam salvas só no próprio celular.
 ## O que faz
 
 - **Painel:** marca as bolas chamadas, avisa quando uma repete, desfaz enganos
-- **Conferir:** toca nos números da cartela e diz se bateu e em qual bola fechou
+- **Conferir:** copia a linha da cartela numa 5x5 na tela e diz se bateu e em qual bola fechou
 - **Bolas:** lista o que deve estar na mesa e no globo, para achar bola perdida
 - **Ganhadores:** guarda quem bateu, aponta empates e desempata na pedra maior
 - **Caixa:** soma as cartelas vendidas e divide o prêmio
 
 ## Regras do jogo
 
-- Cartela 5x5 com FREE no meio. O globo pode ter 75 ou 90 bolas.
+- Cartela 5x5 com FREE no meio, de 1 a 75: B até 15, I até 30, N até 45, G até 60 e O até 75.
+- O globo pode ter 75 ou 90 bolas. As de 76 a 90 não existem na cartela.
 - Valem horizontal, vertical, cartela cheia e, se escolhido na criação, diagonal.
 - A regra é por cartela, não por pessoa: a cartela que já bateu numa linha só ganha
   de novo com cartela cheia.

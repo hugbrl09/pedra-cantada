@@ -1,11 +1,6 @@
-import { callOrder, isInGlobe, letterOf } from './match';
-import {
-  LETTERS,
-  type Letter,
-  type Match,
-  type Pattern,
-  type Win,
-} from './types';
+import { cellsOf, isValidCard, type Card, type CardLine } from './card';
+import { callOrder } from './match';
+import type { Match, Pattern, Win } from './types';
 
 export const PATTERN_LABEL: Record<Pattern, string> = {
   horizontal: 'Horizontal',
@@ -20,117 +15,26 @@ export function allowedPatterns(match: Match): Pattern[] {
     : ['horizontal', 'vertical', 'cheia'];
 }
 
-export interface CardCheck {
-  pattern: Pattern;
-  /** Números lidos da cartela, sem o FREE. */
-  numbers: number[];
-  /** Se a linha passa pelo FREE do meio. */
-  withFree: boolean;
-}
-
 export type CheckResult =
   | { status: 'vazia'; expected: number }
-  /** Os números não formam o desenho escolhido: provável erro de toque. */
-  | { status: 'desenho-errado'; reason: string }
   | { status: 'nao-saiu'; notCalled: number[] }
   | { status: 'incompleta'; missing: number }
-  | { status: 'bateu'; closedAtBall: number };
+  | { status: 'bateu'; closedAtBall: number }
+  /** Número fora da coluna da sua letra, ou repetido. */
+  | { status: 'invalida' };
 
-/**
- * Com globo de 75 dá para conferir as letras. Com 90 não se sabe como a
- * cartela divide as colunas, então só a quantidade é conferida.
- */
-function checksLetters(match: Match): boolean {
-  return match.globeSize === 75;
-}
-
-/** A pessoa precisa dizer se a linha passa pelo FREE, ou dá para saber? */
-export function asksAboutFree(match: Match, pattern: Pattern): boolean {
-  if (pattern === 'horizontal') return true;
-  return pattern === 'vertical' && !checksLetters(match);
-}
-
-export function expectedNumbers(match: Match, check: CardCheck): number {
-  switch (check.pattern) {
-    case 'cheia':
-      return 24;
-    case 'diagonal':
-      return 4;
-    case 'horizontal':
-      return check.withFree ? 4 : 5;
-    case 'vertical': {
-      if (!checksLetters(match)) return check.withFree ? 4 : 5;
-      const [first] = check.numbers;
-      return first !== undefined && letterOf(first) === 'N' ? 4 : 5;
-    }
-  }
-}
-
-function countByLetter(numbers: number[]): Record<Letter, number> {
-  const counts: Record<Letter, number> = { B: 0, I: 0, N: 0, G: 0, O: 0 };
-  for (const number of numbers) {
-    const letter = letterOf(number);
-    if (letter) counts[letter] += 1;
-  }
-  return counts;
-}
-
-function shapeProblem(match: Match, check: CardCheck): string | null {
-  if (!checksLetters(match)) return null;
-  const counts = countByLetter(check.numbers);
-  const used = LETTERS.filter((letter) => counts[letter] > 0);
-
-  switch (check.pattern) {
-    case 'horizontal':
-    case 'diagonal': {
-      const name = check.pattern === 'horizontal' ? 'horizontal' : 'diagonal';
-      const repeated = used.find((letter) => counts[letter] > 1);
-      if (repeated) {
-        return `Na ${name} só cabe um número de cada letra. Há ${counts[repeated]} na letra ${repeated}.`;
-      }
-      const passesFree = check.pattern === 'diagonal' || check.withFree;
-      if (passesFree && counts.N > 0) {
-        return 'Passando pelo FREE, essa linha não tem número na letra N.';
-      }
-      return null;
-    }
-    case 'vertical':
-      return used.length > 1
-        ? `Na vertical todos são da mesma letra. Há números em ${used.join(', ')}.`
-        : null;
-    case 'cheia': {
-      const over = used.find(
-        (letter) => counts[letter] > (letter === 'N' ? 4 : 5),
-      );
-      return over
-        ? `A coluna ${over} tem ${over === 'N' ? 4 : 5} números, e há ${counts[over]} marcados.`
-        : null;
-    }
-  }
-}
-
-export function checkCard(match: Match, check: CardCheck): CheckResult {
-  const numbers = [...new Set(check.numbers)].filter((number) =>
-    isInGlobe(match, number),
-  );
-  const clean = { ...check, numbers };
-  const expected = expectedNumbers(match, clean);
-  if (numbers.length === 0) return { status: 'vazia', expected };
-
-  const reason = shapeProblem(match, clean);
-  if (reason) return { status: 'desenho-errado', reason };
-  if (numbers.length > expected) {
-    return {
-      status: 'desenho-errado',
-      reason: `São ${expected} números, e há ${numbers.length} marcados.`,
-    };
-  }
+/** Confere uma linha da cartela. O que estiver fora dela não conta. */
+export function checkLine(match: Match, card: Card, line: CardLine): CheckResult {
+  if (!isValidCard(card)) return { status: 'invalida' };
+  const cells = cellsOf(line);
+  const numbers = cells.map((cell) => card[cell]).filter((number) => number != null);
+  if (numbers.length === 0) return { status: 'vazia', expected: cells.length };
 
   const orders = numbers.map((number) => callOrder(match, number));
   const notCalled = numbers.filter((_, index) => orders[index] === null);
   if (notCalled.length > 0) return { status: 'nao-saiu', notCalled };
-  if (numbers.length < expected) {
-    return { status: 'incompleta', missing: expected - numbers.length };
+  if (numbers.length < cells.length) {
+    return { status: 'incompleta', missing: cells.length - numbers.length };
   }
   return { status: 'bateu', closedAtBall: Math.max(...(orders as number[])) };
 }
@@ -178,11 +82,13 @@ export type RegisterResult =
 
 export function registerWin(
   match: Match,
-  input: CardCheck & {
+  input: {
     id: string;
     now: number;
     cardId: string;
     playerName: string;
+    card: Card;
+    line: CardLine;
   },
 ): RegisterResult {
   if (match.finishedAt !== null) {
@@ -191,20 +97,20 @@ export function registerWin(
   if (!cardKey(input.cardId)) {
     return { ok: false, reason: 'Digite o número da cartela.' };
   }
-  if (!allowedPatterns(match).includes(input.pattern)) {
+  if (!allowedPatterns(match).includes(input.line.pattern)) {
     return { ok: false, reason: 'A diagonal não vale nesta partida.' };
   }
-  const blocked = cardBlock(match, input.cardId, input.pattern);
+  const blocked = cardBlock(match, input.cardId, input.line.pattern);
   if (blocked) return { ok: false, reason: blocked };
-  if (checkCard(match, input).status !== 'bateu') {
+  if (checkLine(match, input.card, input.line).status !== 'bateu') {
     return { ok: false, reason: 'Esta cartela ainda não bateu.' };
   }
   const win: Win = {
     id: input.id,
     cardId: input.cardId.trim(),
     playerName: input.playerName.trim(),
-    pattern: input.pattern,
-    numbers: [...new Set(input.numbers)],
+    pattern: input.line.pattern,
+    numbers: cellsOf(input.line).map((cell) => input.card[cell]!),
     at: input.now,
   };
   return { ok: true, win, match: { ...match, wins: [...match.wins, win] } };

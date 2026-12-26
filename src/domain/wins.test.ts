@@ -1,108 +1,104 @@
 import { describe, expect, it } from 'vitest';
-import { matchWith } from '../test/helpers';
+import { matchWith, numbersOn, OTHER_CARD, PHOTO_CARD } from '../test/helpers';
+import { cellsOf, EMPTY_CARD, placeNumber, type Card, type CardLine } from './card';
 import type { Match, Pattern } from './types';
-import { cardKey, checkCard, findTies, registerWin, removeWin } from './wins';
+import { cardKey, checkLine, findTies, registerWin, removeWin } from './wins';
 
-// A cartela 001 da foto.
-const CARD = {
-  B: [10, 2, 12, 6, 1],
-  I: [24, 17, 21, 26, 16],
-  N: [32, 34, 44, 41],
-  G: [47, 46, 56, 48, 55],
-  O: [72, 69, 73, 70, 71],
-};
-const FULL = Object.values(CARD).flat();
+const line = (pattern: Pattern, index = 0): CardLine => ({ pattern, index });
+const ALL_LINES: CardLine[] = [
+  ...[0, 1, 2, 3, 4].flatMap((index) => [line('horizontal', index), line('vertical', index)]),
+  line('diagonal', 0), line('diagonal', 1), line('cheia'),
+];
+const register = (match: Match, cardId: string, card: Card, where: CardLine) =>
+  registerWin(match, { id: `${cardId}-${where.pattern}`, now: 1, cardId, playerName: '', card, line: where });
 
-const check = (match: Match, pattern: Pattern, numbers: number[], withFree = false) =>
-  checkCard(match, { pattern, numbers, withFree });
-
-function win(match: Match, cardId: string, pattern: Pattern, numbers: number[], withFree = false): Match {
-  const result = registerWin(match, {
-    id: `${cardId}-${pattern}`, now: 1, cardId, playerName: '', pattern, numbers, withFree,
-  });
+function win(match: Match, cardId: string, card: Card, where: CardLine): Match {
+  const result = register(match, cardId, card, where);
   if (!result.ok) throw new Error(result.reason);
   return result.match;
 }
 
-describe('conferir cartela', () => {
-  it('horizontal comum precisa de cinco números', () => {
-    const match = matchWith([10, 24, 47, 72]);
-    expect(check(match, 'horizontal', [10, 24, 47, 72])).toEqual({ status: 'incompleta', missing: 1 });
-    expect(check(match, 'horizontal', [10, 24, 32, 47, 72])).toEqual({ status: 'nao-saiu', notCalled: [32] });
-    expect(check(matchWith([32, 10, 24, 47, 72, 5]), 'horizontal', [10, 24, 32, 47, 72])).toEqual({ status: 'bateu', closedAtBall: 5 });
+describe('conferir a linha certa', () => {
+  // Erro relatado: B1 a B4 e I20 batiam como horizontal e como vertical.
+  it.each([75, 90] as const)('B1 a B4 e I20 nunca batem, com %i bolas', (globeSize) => {
+    const called = [1, 2, 3, 4, 20];
+    const match = matchWith(called, { globeSize });
+    // Tenta pôr os cinco números em toda linha possível.
+    for (const where of ALL_LINES) {
+      const cells = cellsOf(where);
+      const card = called.reduce((current, number, index) => placeNumber(current, cells[index]!, number), EMPTY_CARD);
+      expect(checkLine(match, card, where).status).not.toBe('bateu');
+    }
+    // E, forçando a posição, a cartela é recusada.
+    const forced = EMPTY_CARD.map((_, cell) => called[cell] ?? null);
+    expect(checkLine(match, forced, line('horizontal')).status).toBe('invalida');
+    expect(register(match, '001', forced, line('horizontal')).ok).toBe(false);
   });
 
-  it('horizontal do meio usa o FREE', () => {
-    const match = matchWith([12, 21, 56, 73]);
-    expect(check(match, 'horizontal', [12, 21, 56, 73], true)).toEqual({ status: 'bateu', closedAtBall: 4 });
-    expect(check(match, 'horizontal', [12, 21, 44], true).status).toBe('desenho-errado');
+  it.each([75, 90] as const)('um número de cada letra, mas de linhas diferentes, não bate, com %i bolas', (globeSize) => {
+    const match = matchWith([10, 17, 32, 46, 69], { globeSize });
+    for (const where of ALL_LINES) {
+      expect(checkLine(match, PHOTO_CARD, where).status).toBe('nao-saiu');
+    }
   });
 
-  it('vertical: cinco da mesma letra, ou quatro no N', () => {
-    expect(check(matchWith(CARD.B), 'vertical', CARD.B).status).toBe('bateu');
-    expect(check(matchWith(CARD.N), 'vertical', CARD.N).status).toBe('bateu');
-    expect(check(matchWith(CARD.B), 'vertical', CARD.B.slice(0, 4))).toEqual({ status: 'incompleta', missing: 1 });
-    expect(check(matchWith([1, 16]), 'vertical', [1, 16]).status).toBe('desenho-errado');
+  it.each(ALL_LINES)('$pattern $index bate só com os números dela', (where) => {
+    const numbers = numbersOn(PHOTO_CARD, cellsOf(where));
+    expect(checkLine(matchWith(numbers), PHOTO_CARD, where)).toEqual({ status: 'bateu', closedAtBall: numbers.length });
+    // Falta uma bola: não bate, e diz qual.
+    const last = numbers.at(-1)!;
+    expect(checkLine(matchWith(numbers.slice(0, -1)), PHOTO_CARD, where)).toEqual({ status: 'nao-saiu', notCalled: [last] });
+    // As outras linhas não batem junto.
+    if (where.pattern === 'cheia') return;
+    const others = ALL_LINES.filter((item) => checkLine(matchWith(numbers), PHOTO_CARD, item).status === 'bateu');
+    expect(others).toEqual([where]);
   });
 
-  it('diagonal passa sempre pelo FREE', () => {
-    expect(check(matchWith([10, 17, 48, 71]), 'diagonal', [10, 17, 48, 71]).status).toBe('bateu');
-    expect(check(matchWith([10, 2]), 'diagonal', [10, 2]).status).toBe('desenho-errado');
+  it('linha pela metade diz quantos faltam', () => {
+    const match = matchWith([10, 24]);
+    const card = placeNumber(placeNumber(EMPTY_CARD, 0, 10), 1, 24);
+    expect(checkLine(match, card, line('horizontal'))).toEqual({ status: 'incompleta', missing: 3 });
+    expect(checkLine(match, card, line('horizontal', 2))).toEqual({ status: 'vazia', expected: 4 });
+    expect(checkLine(match, EMPTY_CARD, line('cheia'))).toEqual({ status: 'vazia', expected: 24 });
   });
 
-  it('cartela cheia precisa dos 24', () => {
-    expect(check(matchWith(FULL), 'cheia', FULL)).toEqual({ status: 'bateu', closedAtBall: 24 });
-    expect(check(matchWith(FULL), 'cheia', FULL.slice(1))).toEqual({ status: 'incompleta', missing: 1 });
-    expect(check(matchWith(FULL.slice(1)), 'cheia', FULL)).toEqual({ status: 'nao-saiu', notCalled: [10] });
-    expect(check(matchWith([1, 2, 3, 4, 5, 6]), 'cheia', [1, 2, 3, 4, 5, 6]).status).toBe('desenho-errado');
-  });
-
-  it('com 90 bolas confere só a quantidade', () => {
-    const match = matchWith([17, 35, 50, 70, 82], { globeSize: 90 });
-    expect(check(match, 'horizontal', [17, 35, 50, 70, 82]).status).toBe('bateu');
-    expect(check(match, 'vertical', [17, 35, 50, 70], true).status).toBe('bateu');
-    expect(check(match, 'vertical', [17, 35, 50, 70])).toEqual({ status: 'incompleta', missing: 1 });
-  });
-
-  it('sem números, diz quantos espera', () => {
-    expect(check(matchWith([]), 'cheia', [])).toEqual({ status: 'vazia', expected: 24 });
+  it('fecha na última bola da linha, não na última chamada', () => {
+    const match = matchWith([32, 10, 24, 47, 72, 5, 8]);
+    expect(checkLine(match, PHOTO_CARD, line('horizontal'))).toEqual({ status: 'bateu', closedAtBall: 5 });
   });
 });
 
 describe('regra por cartela', () => {
-  const all = matchWith([...FULL, 3, 4, 5, 7, 8]);
+  const all = matchWith([...numbersOn(PHOTO_CARD), ...numbersOn(OTHER_CARD)]);
 
-  it('depois da linha, a mesma cartela só ganha com cheia', () => {
-    const match = win(all, '001', 'vertical', CARD.B);
-    for (const [pattern, numbers] of [
-      ['horizontal', [10, 24, 32, 47, 72]],
-      ['vertical', CARD.O],
-      ['diagonal', [10, 17, 48, 71]],
-    ] as const) {
-      const again = registerWin(match, { id: 'x', now: 1, cardId: '1', playerName: '', pattern, numbers: [...numbers], withFree: false });
+  it('depois de uma linha, a mesma cartela só ganha com cheia', () => {
+    const match = win(all, '001', PHOTO_CARD, line('vertical'));
+    for (const where of ALL_LINES.filter((item) => item.pattern !== 'cheia')) {
+      const again = register(match, '1', PHOTO_CARD, where);
       expect(again.ok).toBe(false);
       if (!again.ok) expect(again.reason).toContain('só vale cartela cheia');
     }
-    const full = win(match, '001', 'cheia', FULL);
+    const full = win(match, '001', PHOTO_CARD, line('cheia'));
     expect(full.wins).toHaveLength(2);
-    expect(() => win(full, '001', 'cheia', FULL)).toThrow('já ganhou com cartela cheia');
+    expect(full.wins[1]!.numbers).toHaveLength(24);
+    expect(() => win(full, '001', PHOTO_CARD, line('cheia'))).toThrow('já ganhou com cartela cheia');
   });
 
   it('outra cartela da mesma pessoa pode bater', () => {
-    const match = win(win(all, '001', 'vertical', CARD.B), '002', 'vertical', [3, 4, 5, 7, 8]);
+    const match = win(win(all, '001', PHOTO_CARD, line('vertical')), '002', OTHER_CARD, line('vertical'));
     expect(match.wins).toHaveLength(2);
   });
 
   it('recusa diagonal desligada, cartela sem número e quem não bateu', () => {
-    const noDiagonal = matchWith(FULL, { allowDiagonal: false });
-    expect(() => win(noDiagonal, '1', 'diagonal', [10, 17, 48, 71])).toThrow('diagonal não vale');
-    expect(() => win(all, '  ', 'vertical', CARD.B)).toThrow('Digite o número');
-    expect(() => win(all, '9', 'vertical', [10, 2, 12, 6, 9])).toThrow('ainda não bateu');
+    const noDiagonal = matchWith(numbersOn(PHOTO_CARD), { allowDiagonal: false });
+    expect(() => win(noDiagonal, '1', PHOTO_CARD, line('diagonal'))).toThrow('diagonal não vale');
+    expect(() => win(all, '  ', PHOTO_CARD, line('vertical'))).toThrow('Digite o número');
+    expect(() => win(matchWith([10]), '9', PHOTO_CARD, line('vertical'))).toThrow('ainda não bateu');
   });
 
   it('remover a vitória libera a cartela', () => {
-    const match = win(all, '001', 'vertical', CARD.B);
-    expect(win(removeWin(match, '001-vertical'), '001', 'vertical', CARD.O).wins).toHaveLength(1);
+    const match = win(all, '001', PHOTO_CARD, line('vertical'));
+    expect(win(removeWin(match, '001-vertical'), '001', PHOTO_CARD, line('vertical', 4)).wins).toHaveLength(1);
   });
 
   it('reconhece a mesma cartela escrita de outro jeito', () => {
@@ -116,11 +112,12 @@ describe('regra por cartela', () => {
 
 describe('empates', () => {
   it('junta só vitórias do mesmo tipo na mesma bola', () => {
-    // As duas linhas fecham na 9ª bola, o 1.
-    let match = matchWith([10, 2, 12, 6, 16, 31, 46, 61, 1, 3, 4, 5, 7, 8]);
-    match = win(match, '001', 'vertical', CARD.B);
-    match = win(match, '002', 'horizontal', [1, 16, 31, 46, 61]);
-    match = win(match, '003', 'vertical', [3, 4, 5, 7, 8]);
+    // 001 fecha a coluna B e 002 fecha a linha 1, as duas com o B 1, na 9ª bola.
+    const second = OTHER_CARD.map((number, cell) => (cell === 0 ? 1 : number));
+    let match = matchWith([10, 2, 12, 6, 18, 31, 49, 61, 1, 24, 32, 47, 72]);
+    match = win(match, '001', PHOTO_CARD, line('vertical'));
+    match = win(match, '002', second, line('horizontal'));
+    match = win(match, '003', PHOTO_CARD, line('horizontal'));
     const ties = findTies(match);
     expect(ties).toHaveLength(1);
     expect(ties[0]).toMatchObject({ ball: 9, kind: 'linha' });

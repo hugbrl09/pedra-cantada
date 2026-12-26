@@ -1,17 +1,28 @@
 import { useId, useState } from 'react';
 import { createId } from '../../app/createId';
 import { vibrate } from '../../app/device';
-import { plural } from '../../app/format';
-import { Board, type CellMark } from '../../components/Board';
+import { CardGrid } from '../../components/CardGrid';
 import { Dialog } from '../../components/Dialog';
 import { Choice } from '../../components/Fields';
+import {
+  cellsOf,
+  clearCell,
+  FREE_CELL,
+  letterOfCell,
+  lineName,
+  lineThrough,
+  nextEmptyCell,
+  numbersForCell,
+  placeNumber,
+  rowOf,
+  type CardLine,
+} from '../../domain/card';
 import { ballLabel, callOrder } from '../../domain/match';
-import type { Match } from '../../domain/types';
+import type { Match, Pattern } from '../../domain/types';
 import {
   allowedPatterns,
-  asksAboutFree,
   cardBlock,
-  checkCard,
+  checkLine,
   PATTERN_LABEL,
   registerWin,
   type CheckResult,
@@ -23,22 +34,25 @@ interface CheckTabProps extends TabProps {
   setDraft: (draft: CheckDraft) => void;
 }
 
-function describe(result: CheckResult, match: Match): { tone: string; title: string; text: string } {
+const HOW_TO: Record<Pattern, string> = {
+  horizontal: 'Toque na linha que bateu e copie os números.',
+  vertical: 'Toque na coluna que bateu e copie os números.',
+  diagonal: 'Toque num canto da diagonal e copie os números.',
+  cheia: 'Copie os 24 números, uma coluna de cada vez.',
+};
+
+function describe(result: CheckResult, match: Match, line: CardLine): { tone: string; title: string; text: string } {
   switch (result.status) {
     case 'vazia':
-      return {
-        tone: 'neutro',
-        title: 'Toque nos números da cartela',
-        text: `São ${result.expected}. Os que não saíram aparecem em vermelho na hora.`,
-      };
+      return { tone: 'neutro', title: 'Copie a cartela', text: HOW_TO[line.pattern] };
     case 'incompleta':
       return {
         tone: 'neutro',
         title: result.missing === 1 ? 'Falta 1 número' : `Faltam ${result.missing} números`,
         text: 'Até aqui todos saíram.',
       };
-    case 'desenho-errado':
-      return { tone: 'aviso', title: 'Confira os números', text: result.reason };
+    case 'invalida':
+      return { tone: 'aviso', title: 'Confira os números', text: 'Há número repetido ou na coluna errada.' };
     case 'nao-saiu':
       return {
         tone: 'errado',
@@ -66,28 +80,41 @@ export function CheckTab({ match, update, show, draft, setDraft }: CheckTabProps
   const [playerName, setPlayerName] = useState('');
   const finished = match.finishedAt !== null;
 
-  const result = checkCard(match, draft);
-  const blocked = cardBlock(match, draft.cardId, draft.pattern);
+  const { card, line, activeCell } = draft;
+  const result = checkLine(match, card, line);
+  const blocked = cardBlock(match, draft.cardId, line.pattern);
   // O bloqueio manda no veredito: "Bateu!" aqui faria anunciar vitória inválida.
-  const message =
-    blocked && result.status === 'bateu'
-      ? { tone: 'errado', title: 'Não vale', text: blocked }
-      : describe(result, match);
+  const message = blocked
+    ? { tone: 'errado', title: 'Não vale', text: blocked }
+    : describe(result, match, line);
+  const picking = activeCell !== null && !blocked ? activeCell : null;
   const change = (part: Partial<CheckDraft>) => setDraft({ ...draft, ...part });
 
-  const tap = (number: number) => {
-    const selected = draft.numbers.includes(number);
-    if (!selected && callOrder(match, number) === null) vibrate([80, 40, 80]);
-    change({
-      numbers: selected
-        ? draft.numbers.filter((item) => item !== number)
-        : [...draft.numbers, number],
-    });
+  const choosePattern = (pattern: Pattern) => {
+    const next = lineThrough(pattern, activeCell ?? cellsOf(line)[0]!) ?? { pattern, index: 0 };
+    change({ line: next, activeCell: nextEmptyCell(card, next) });
   };
 
-  const markOf = (number: number): CellMark => {
-    if (!draft.numbers.includes(number)) return 'nada';
-    return callOrder(match, number) === null ? 'errado' : 'certo';
+  const chooseCell = (cell: number) => {
+    // O FREE está nas duas diagonais: tocar nele não troca de diagonal.
+    const next =
+      cell === FREE_CELL && line.pattern === 'diagonal' ? line : lineThrough(line.pattern, cell);
+    if (!next) return;
+    const sameLine = next.pattern === line.pattern && next.index === line.index;
+    // Casa preenchida só abre para troca na linha atual; tocar de novo fecha.
+    const edit = card[cell] !== null && sameLine && cell !== activeCell;
+    const fill = card[cell] === null && cell !== FREE_CELL;
+    change({ line: next, activeCell: edit || fill ? cell : nextEmptyCell(card, next) });
+  };
+
+  const chooseNumber = (number: number) => {
+    if (activeCell === null) return;
+    const next = placeNumber(card, activeCell, number);
+    if (next === card) return;
+    // Um número que não saiu já encerra a conferência: mostra o resultado.
+    const called = callOrder(match, number) !== null;
+    if (!called) vibrate([80, 40, 80]);
+    change({ card: next, activeCell: called ? nextEmptyCell(next, line, activeCell) : null });
   };
 
   const register = () => {
@@ -118,56 +145,93 @@ export function CheckTab({ match, update, show, draft, setDraft }: CheckTabProps
         </div>
         <Choice
           label="Como bateu"
-          value={draft.pattern}
+          value={line.pattern}
           options={allowedPatterns(match).map((pattern) => ({
             value: pattern,
             label: pattern === 'cheia' ? 'Cheia' : PATTERN_LABEL[pattern],
           }))}
-          onChange={(pattern) => change({ pattern, withFree: false })}
+          onChange={choosePattern}
         />
-        {asksAboutFree(match, draft.pattern) && (
-          <label className="toggle">
-            <input
-              type="checkbox"
-              checked={draft.withFree}
-              onChange={(event) => change({ withFree: event.target.checked })}
-            />
-            Passa pelo FREE do meio
-          </label>
-        )}
-        {blocked && (
-          <p className="blocked" role="alert">
-            {blocked}
-          </p>
-        )}
       </div>
 
-      <Board globeSize={match.globeSize} markOf={markOf} onTap={tap} />
+      <div className="check-card">
+        <CardGrid match={match} card={card} line={line} activeCell={picking} onTap={chooseCell} />
 
-      <div className={`verdict verdict-${message.tone}`}>
-        <div role="status">
-          <strong>{message.title}</strong>
-          <p>{message.text}</p>
-        </div>
-        <div className="verdict-actions">
-          {draft.numbers.length > 0 && (
-            <button type="button" className="button button-small" onClick={() => setDraft(EMPTY_DRAFT)}>
-              Limpar
-            </button>
-          )}
-          {result.status === 'bateu' && !blocked && !finished && (
-            <button
-              type="button"
-              className="button button-small button-primary"
-              onClick={() => {
-                setPlayerName('');
-                setRegistering(true);
-              }}
-            >
-              Registrar
-            </button>
-          )}
-        </div>
+        {picking !== null ? (
+          <section className="picker" aria-label="Escolher número">
+            <div className="picker-head">
+              <div role="status">
+                <strong>
+                  Letra {letterOfCell(picking)}, linha {rowOf(picking) + 1}
+                </strong>
+                <p>
+                  {card[picking] !== null
+                    ? 'Escolha o número certo para trocar.'
+                    : result.status === 'vazia'
+                      ? message.text
+                      : message.title}
+                  {result.status === 'nao-saiu' && card[picking] === null && `. ${message.text}`}
+                </p>
+              </div>
+              {card[picking] !== null ? (
+                <button
+                  type="button"
+                  className="link"
+                  onClick={() => change({ card: clearCell(card, picking) })}
+                >
+                  Apagar {card[picking]}
+                </button>
+              ) : (
+                card.some((number) => number !== null) && (
+                  <button type="button" className="link" onClick={() => setDraft(EMPTY_DRAFT)}>
+                    Limpar
+                  </button>
+                )
+              )}
+            </div>
+            <div className="picker-numbers">
+              {numbersForCell(picking).map((number) => {
+                const place = card.indexOf(number);
+                return (
+                  <button
+                    key={number}
+                    type="button"
+                    aria-label={`Pôr ${ballLabel(number)}`}
+                    disabled={place !== -1 && place !== picking}
+                    aria-pressed={place === picking}
+                    onClick={() => chooseNumber(number)}
+                  >
+                    {number}
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        ) : (
+          <div className={`verdict verdict-${message.tone}`}>
+            <div role="status">
+              <strong>{message.title}</strong>
+              <p>{message.text}</p>
+            </div>
+            <div className="verdict-actions">
+              <button type="button" className="button button-small" onClick={() => setDraft(EMPTY_DRAFT)}>
+                Limpar
+              </button>
+              {result.status === 'bateu' && !blocked && !finished && (
+                <button
+                  type="button"
+                  className="button button-small button-primary"
+                  onClick={() => {
+                    setPlayerName('');
+                    setRegistering(true);
+                  }}
+                >
+                  Registrar
+                </button>
+              )}
+            </div>
+          </div>
+        )}
       </div>
 
       {registering && (
@@ -179,8 +243,8 @@ export function CheckTab({ match, update, show, draft, setDraft }: CheckTabProps
             }}
           >
             <p>
-              {PATTERN_LABEL[draft.pattern]}, com {plural(draft.numbers.length, 'número', 'números')}
-              {draft.numbers.length === 4 || draft.numbers.length === 24 ? ' e o FREE' : ''}.
+              {PATTERN_LABEL[line.pattern]}
+              {line.pattern === 'horizontal' || line.pattern === 'vertical' ? `, ${lineName(line)}` : ''}.
             </p>
             <div className="field">
               <label htmlFor={`${cardFieldId}-r`}>Número da cartela</label>

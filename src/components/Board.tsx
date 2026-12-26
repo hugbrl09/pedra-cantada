@@ -1,14 +1,12 @@
 import { ballLabel, CARD_MAX, numbersOf } from '../domain/match';
 import { LETTERS, type GlobeSize } from '../domain/types';
 
-export type CellMark = 'nada' | 'saiu' | 'ultima' | 'certo' | 'errado';
+export type CellMark = 'nada' | 'saiu' | 'ultima';
 
 const SPOKEN: Record<CellMark, string> = {
   nada: 'não marcado',
   saiu: 'já saiu',
   ultima: 'última chamada',
-  certo: 'saiu, confere',
-  errado: 'não saiu',
 };
 
 interface BoardProps {
