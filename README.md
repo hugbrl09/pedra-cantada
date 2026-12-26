@@ -6,6 +6,8 @@ saiu, e o app responde na hora se ela já tinha saído, quem bateu e quanto é o
 É um PWA: um site que se instala no Android e no iPhone e funciona sem internet
 depois de aberto uma vez. As partidas ficam salvas só no próprio celular.
 
+**Abrir ou instalar:** https://hugbrl09.github.io/pedra-cantada/
+
 ## O que faz
 
 - **Painel:** marca as bolas chamadas, avisa quando uma repete, desfaz enganos
@@ -36,6 +38,11 @@ npm run build         # gera o site em dist/
 
 O modo offline só existe na versão gerada (`npm run build && npm run preview`) e
 precisa de HTTPS ou `localhost`.
+
+## Publicar
+
+Cada envio para a `main` roda as verificações e, se passarem, publica no GitHub Pages.
+Quem já instalou vê o botão Atualizar na tela inicial do app.
 
 ## Organização
 
