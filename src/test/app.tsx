@@ -30,8 +30,10 @@ export async function fillCard(...labels: string[]) {
   }
 }
 
+export const openApp = () => render(<App />);
+
 export async function startMatch(options: { globe90?: boolean } = {}) {
-  render(<App />);
+  openApp();
   await tap('Nova partida');
   if (options.globe90) await tap('1 a 90');
   await tap('Começar');

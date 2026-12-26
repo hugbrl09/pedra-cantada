@@ -81,12 +81,16 @@ button:disabled {
   gap: 12px;
 }
 
-.page ol {
+.steps {
   padding-left: 1.4em;
 }
 
-.page ol li + li {
-  margin-top: 6px;
+.steps li + li {
+  margin-top: 10px;
+}
+
+.steps + .hint {
+  margin-top: 14px;
 }
 
 .bar {

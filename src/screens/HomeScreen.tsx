@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
-import { isInstalled } from '../app/device';
 import { formatDay, formatTime, plural } from '../app/format';
 import { go, matchHash } from '../app/route';
 import { store, useStore } from '../app/store';
 import { Confirm } from '../components/Dialog';
+import { InstallButton } from '../components/InstallButton';
 import { ballLabel } from '../domain/match';
 import type { Match } from '../domain/types';
 
@@ -79,6 +79,8 @@ export function HomeScreen() {
         Nova partida
       </button>
 
+      <InstallButton />
+
       {finished.length > 0 && (
         <section>
           <h2>Partidas anteriores</h2>
@@ -102,14 +104,9 @@ export function HomeScreen() {
         </section>
       )}
 
-      <footer className="home-footer">
-        {offlineReady && <p>Pronto para usar sem internet neste celular.</p>}
-        {!isInstalled() && (
-          <button type="button" className="link" onClick={() => go('#/instalar')}>
-            Instalar no celular
-          </button>
-        )}
-      </footer>
+      {offlineReady && (
+        <p className="home-footer">Pronto para usar sem internet neste celular.</p>
+      )}
 
       {deleting && (
         <Confirm

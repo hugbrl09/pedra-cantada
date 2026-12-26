@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
 import { HomeScreen } from '../screens/HomeScreen';
-import { InstallScreen } from '../screens/InstallScreen';
 import { MatchScreen } from '../screens/MatchScreen';
 import { NewMatchScreen } from '../screens/NewMatchScreen';
 import { replaceWith, useRoute } from './route';
@@ -30,7 +29,6 @@ export function App() {
         </p>
       )}
       {route.name === 'nova' && <NewMatchScreen />}
-      {route.name === 'instalar' && <InstallScreen />}
       {route.name === 'partida' && match && <MatchScreen key={match.id} match={match} view={route.view} />}
       {(route.name === 'inicio' || lost) && <HomeScreen />}
     </>

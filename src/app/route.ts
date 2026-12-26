@@ -7,14 +7,12 @@ export type MatchView = Tab | 'desempate';
 export type Route =
   | { name: 'inicio' }
   | { name: 'nova' }
-  | { name: 'instalar' }
   | { name: 'partida'; id: string; view: MatchView };
 
 /** Rotas no hash: funcionam em qualquer hospedagem estática e offline. */
 export function parseRoute(hash: string): Route {
   const [first, id, view] = hash.replace(/^#?\/?/, '').split('/');
   if (first === 'nova') return { name: 'nova' };
-  if (first === 'instalar') return { name: 'instalar' };
   if (first === 'partida' && id) {
     const known = [...TABS, 'desempate'].find((item) => item === view);
     return {

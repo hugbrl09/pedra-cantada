@@ -45,7 +45,7 @@ export function detectPlatform(
   return /Android/i.test(userAgent) ? 'android' : 'outro';
 }
 
-export function isInstalled(): boolean {
+function runsInstalled(): boolean {
   return (
     window.matchMedia?.('(display-mode: standalone)').matches === true ||
     (navigator as Navigator & { standalone?: boolean }).standalone === true
@@ -53,36 +53,54 @@ export function isInstalled(): boolean {
 }
 
 interface InstallPromptEvent extends Event {
-  prompt(): Promise<void>;
+  prompt(): Promise<unknown>;
 }
 
-let installPrompt: InstallPromptEvent | null = null;
+interface InstallState {
+  installed: boolean;
+  /** Pedido guardado do navegador. O iPhone nunca oferece um. */
+  request: InstallPromptEvent | null;
+}
+
+let installState: InstallState = { installed: runsInstalled(), request: null };
 const installListeners = new Set<() => void>();
 
-function setInstallPrompt(event: InstallPromptEvent | null): void {
-  installPrompt = event;
+function setInstallState(next: Partial<InstallState>): void {
+  installState = { ...installState, ...next };
   installListeners.forEach((listener) => listener());
 }
 
-// O navegador avisa uma vez só, antes de a tela de instalação existir.
+// O navegador avisa uma vez só, talvez antes de a tela existir.
 window.addEventListener('beforeinstallprompt', (event) => {
   event.preventDefault();
-  setInstallPrompt(event as InstallPromptEvent);
+  setInstallState({ request: event as InstallPromptEvent });
 });
-window.addEventListener('appinstalled', () => setInstallPrompt(null));
+window.addEventListener('appinstalled', () =>
+  setInstallState({ installed: true, request: null }),
+);
 
-/** Função que abre a instalação do navegador, ou null se não houver. */
-export function useInstallPrompt(): (() => Promise<void>) | null {
-  const event = useSyncExternalStore(
+export interface Install {
+  installed: boolean;
+  /** Abre o popup de instalação do navegador, ou null se ele não oferecer. */
+  openPopup: (() => void) | null;
+}
+
+export function useInstall(): Install {
+  const { installed, request } = useSyncExternalStore(
     (listener) => {
       installListeners.add(listener);
       return () => installListeners.delete(listener);
     },
-    () => installPrompt,
+    () => installState,
   );
-  if (!event) return null;
-  return async () => {
-    await event.prompt();
-    setInstallPrompt(null);
+  return {
+    installed,
+    openPopup:
+      request &&
+      (() => {
+        // Cada pedido só vale uma vez, mesmo se a pessoa cancelar.
+        setInstallState({ request: null });
+        request.prompt().catch(() => undefined);
+      }),
   };
 }
