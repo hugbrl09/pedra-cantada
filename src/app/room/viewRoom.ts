@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { newWins, parseRoomCode, type RoomState, type RoomWin } from '../../domain/room';
+import { newBall, newWins, parseRoomCode, type RoomState, type RoomWin } from '../../domain/room';
 import { connectRoom, type Link } from './connection';
 
 export interface RoomView {
@@ -7,24 +7,36 @@ export interface RoomView {
   /** Falso até chegar a primeira situação da sala. */
   loaded: boolean;
   state: RoomState | null;
+  /** Bola para mostrar em tela cheia agora. */
+  shown: number | null;
   /** Vitórias para anunciar agora. */
   announced: RoomWin[];
   /** Preenchido quando a sala acabou ou nunca existiu. */
   endedWith: number | null;
 }
 
-const START: RoomView = { link: 'conectando', loaded: false, state: null, announced: [], endedWith: null };
+const START: RoomView = {
+  link: 'conectando',
+  loaded: false,
+  state: null,
+  shown: null,
+  announced: [],
+  endedWith: null,
+};
 
 function receive(view: RoomView, state: RoomState | null): RoomView {
   const fresh = newWins(view.state, state);
   // O anúncio some se a vitória foi removida ou se já saiu outra bola.
   const moved = state?.matchId !== view.state?.matchId || state?.calls.length !== view.state?.calls.length;
   const still = moved ? [] : view.announced.filter((win) => state?.wins.some((item) => item.id === win.id));
-  return { ...view, loaded: true, state, announced: [...still, ...fresh] };
+  // Se a bola foi desfeita, sai da tela na hora. O "Bateu!" passa na frente dela.
+  const kept = state?.calls.at(-1) === view.shown ? view.shown : null;
+  const shown = fresh.length > 0 ? null : (newBall(view.state, state) ?? kept);
+  return { ...view, loaded: true, state, shown, announced: [...still, ...fresh] };
 }
 
 /** Acompanha a sala. Quem usa troca a `key` ao mudar de código. */
-export function useRoomView(code: string): RoomView & { dismiss: () => void } {
+export function useRoomView(code: string): RoomView & { dismiss: () => void; hideBall: () => void } {
   const [view, setView] = useState(START);
   useEffect(() => {
     const connection = connectRoom(code, {
@@ -40,7 +52,8 @@ export function useRoomView(code: string): RoomView & { dismiss: () => void } {
     return () => connection.close();
   }, [code]);
   const dismiss = useCallback(() => setView((current) => ({ ...current, announced: [] })), []);
-  return { ...view, dismiss };
+  const hideBall = useCallback(() => setView((current) => ({ ...current, shown: null })), []);
+  return { ...view, dismiss, hideBall };
 }
 
 /** A última sala em que este celular entrou, para voltar sem digitar de novo. */

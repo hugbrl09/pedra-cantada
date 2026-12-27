@@ -65,42 +65,64 @@ const sameNumbers = (one: number[], other: number[]) =>
 /** O que identifica uma vitória: a cartela, se foi dita, e os números da linha. */
 type Claim = Pick<Win, 'cardId' | 'pattern' | 'numbers'>;
 
+/** Na mesma cartela, a vitória anterior impede a nova? */
+const usesUp = (match: Match, earlier: Pattern, now: Pattern): boolean =>
+  earlier === now || (match.oneLinePerCard && now !== 'cheia');
+
+function limitReason(match: Match, name: string, earlier: Pattern, ball: number | null): string {
+  if (earlier === 'cheia') return `${name} já ganhou com cartela cheia.`;
+  const label = PATTERN_LABEL[earlier].toLowerCase();
+  const won = `${name} já bateu na ${label}${ball === null ? '' : `, na ${ball}ª bola`}.`;
+  return match.oneLinePerCard
+    ? `${won} Agora só vale cartela cheia.`
+    : `${won} Cada cartela só ganha uma vez na ${label}.`;
+}
+
 /**
  * Por que esta vitória não pode entrar, ou null se pode. Vale por cartela, não
- * por pessoa. A mesma linha nunca entra duas vezes; o limite de uma linha por
- * cartela depende da regra da partida.
+ * por pessoa: uma vez em cada direção, ou uma linha só, conforme a regra.
  */
 function winBlock(match: Match, { cardId, pattern, numbers }: Claim): string | null {
   const key = cardKey(cardId);
-  const name = `A cartela ${cardId.trim()}`;
-  const own = key ? match.wins.filter((win) => cardKey(win.cardId) === key) : [];
-  if (own.some((win) => win.pattern === 'cheia') && (pattern === 'cheia' || match.oneLinePerCard)) {
-    return `${name} já ganhou com cartela cheia.`;
-  }
-  const first = own[0];
-  if (first && match.oneLinePerCard && pattern !== 'cheia') {
-    const label = PATTERN_LABEL[first.pattern].toLowerCase();
-    return `${name} já bateu na ${label}, na ${closedAtBall(match, first)}ª bola. Agora só vale cartela cheia.`;
+  const spent = match.wins.filter(
+    (win) => key && cardKey(win.cardId) === key && usesUp(match, win.pattern, pattern),
+  );
+  const first = spent.find((win) => win.pattern === 'cheia') ?? spent[0];
+  if (first) {
+    return limitReason(match, `A cartela ${cardId.trim()}`, first.pattern, closedAtBall(match, first));
   }
   // Sem o número da cartela, os números da linha dizem se é a mesma.
   const repeated = match.wins.find(
     (win) =>
-      win.pattern === pattern &&
-      sameNumbers(win.numbers, numbers) &&
-      (!key || !cardKey(win.cardId) || cardKey(win.cardId) === key),
+      win.pattern === pattern && sameNumbers(win.numbers, numbers) && (!key || !cardKey(win.cardId)),
   );
   if (!repeated) return null;
-  const ball = closedAtBall(match, repeated);
-  if (key && cardKey(repeated.cardId) === key) return `${name} já ganhou com esta linha, na ${ball}ª bola.`;
-  return `Esta ${pattern === 'cheia' ? 'cartela' : 'linha'} já foi registrada, na ${ball}ª bola.`;
+  return `Esta ${pattern === 'cheia' ? 'cartela' : 'linha'} já foi registrada, na ${closedAtBall(match, repeated)}ª bola.`;
 }
 
 export const cardBlock = (match: Match, cardId: string, card: Card, line: CardLine): string | null =>
   winBlock(match, { cardId, pattern: line.pattern, numbers: numbersIn(card, line) });
 
-/** Com o limite de uma linha por cartela, só o número diz se ela já ganhou. */
-export const needsCardId = (match: Match, cardId: string): boolean =>
-  match.oneLinePerCard && !cardKey(cardId);
+/**
+ * Vitórias que impediriam esta se forem da mesma cartela, e que não dá para
+ * saber de quem são porque falta o número de uma das duas. A cartela cheia não
+ * tem dúvida: os 24 números já dizem qual é.
+ */
+export function maybeSameCard(match: Match, cardId: string, pattern: Pattern): Win[] {
+  if (pattern === 'cheia') return [];
+  const key = cardKey(cardId);
+  return match.wins.filter(
+    (win) => (!key || !cardKey(win.cardId)) && usesUp(match, win.pattern, pattern),
+  );
+}
+
+/** O motivo da recusa quando quem confere diz que é a mesma cartela. */
+export function sameCardBlock(match: Match, earlier: Win[]): string | null {
+  const [first] = earlier;
+  if (!first) return null;
+  const ball = earlier.length === 1 ? closedAtBall(match, first) : null;
+  return limitReason(match, 'Esta cartela', first.pattern, ball);
+}
 
 export function winnerName({ playerName, cardId }: Win): string {
   if (playerName) return cardId ? `${playerName} (${cardId})` : playerName;
@@ -120,13 +142,12 @@ export function registerWin(
     playerName: string;
     card: Card;
     line: CardLine;
+    /** Quem confere garantiu que não é nenhuma das que já ganharam sem número. */
+    otherCard?: boolean;
   },
 ): RegisterResult {
   if (match.finishedAt !== null) {
     return { ok: false, reason: 'A partida já foi encerrada.' };
-  }
-  if (needsCardId(match, input.cardId)) {
-    return { ok: false, reason: 'Digite o número da cartela.' };
   }
   if (!allowedPatterns(match).includes(input.line.pattern)) {
     return { ok: false, reason: 'A diagonal não vale nesta partida.' };
@@ -135,6 +156,9 @@ export function registerWin(
   if (blocked) return { ok: false, reason: blocked };
   if (checkLine(match, input.card, input.line).status !== 'bateu') {
     return { ok: false, reason: 'Esta cartela ainda não bateu.' };
+  }
+  if (!input.otherCard && maybeSameCard(match, input.cardId, input.line.pattern).length > 0) {
+    return { ok: false, reason: 'Diga se é outra cartela.' };
   }
   const win: Win = {
     id: input.id,
@@ -155,7 +179,6 @@ export function editWin(
 ): RegisterResult {
   const current = match.wins.find((win) => win.id === winId);
   if (!current) return { ok: false, reason: 'Esta vitória foi removida.' };
-  if (needsCardId(match, input.cardId)) return { ok: false, reason: 'Digite o número da cartela.' };
   const win = { ...current, cardId: input.cardId.trim(), playerName: input.playerName.trim() };
   if (cardKey(win.cardId) !== cardKey(current.cardId)) {
     const blocked = winBlock(removeWin(match, winId), win);

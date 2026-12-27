@@ -27,7 +27,7 @@ describe('conferir e registrar', () => {
     await startMatch({ oneLine: true });
     await callBalls('B 1', 'B 2', 'B 3', 'B 4', 'B 5', 'I 16', 'G 46', 'O 61');
     await tap('Conferir');
-    await user.type(screen.getByLabelText('Número da cartela'), '001');
+    await user.type(screen.getByLabelText(/Número da cartela/), '001');
     await tap('Vertical');
     await fillCard('B 1', 'B 2', 'B 3', 'B 4', 'B 6');
     expect(verdict()).toContain('Não bateuAinda não saiu: B 6.');
@@ -45,7 +45,7 @@ describe('conferir e registrar', () => {
 
     // Linha do meio: o FREE entra sozinho e bastam quatro números.
     await tap('Conferir');
-    await user.type(screen.getByLabelText('Número da cartela'), '1');
+    await user.type(screen.getByLabelText(/Número da cartela/), '1');
     // Avisa antes de copiar qualquer número.
     expect(verdict()).toContain('Não vale');
     expect(verdict()).toContain('Agora só vale cartela cheia');

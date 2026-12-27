@@ -28,17 +28,19 @@ export function RulesFields({ rules, onChange }: RulesFieldsProps) {
         <h2>Quantas linhas cada cartela pode ganhar?</h2>
         <Choice
           label="Quantas linhas cada cartela pode ganhar?"
-          value={rules.oneLinePerCard ? 'uma' : 'livre'}
+          value={rules.oneLinePerCard ? 'uma' : 'cada'}
           options={[
-            { value: 'livre', label: 'Sem limite' },
             { value: 'uma', label: 'Uma só' },
+            { value: 'cada', label: 'Uma de cada' },
           ]}
           onChange={(value) => onChange({ oneLinePerCard: value === 'uma' })}
         />
         <p className="hint">
           {rules.oneLinePerCard
-            ? 'Quem bate numa linha só ganha de novo, na mesma cartela, com cartela cheia.'
-            : 'A mesma cartela pode ganhar em várias linhas e também com cartela cheia.'}
+            ? `Uma vez: na horizontal${rules.allowDiagonal ? ', na vertical ou na diagonal' : ' ou na vertical'}. Depois, só com cartela cheia.`
+            : rules.allowDiagonal
+              ? 'Três vezes: uma na horizontal, uma na vertical e uma na diagonal. Depois, só com cartela cheia.'
+              : 'Duas vezes: uma na horizontal e uma na vertical. Depois, só com cartela cheia.'}
         </p>
       </section>
     </>

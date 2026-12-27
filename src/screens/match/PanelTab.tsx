@@ -1,13 +1,18 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { vibrate } from '../../app/device';
 import { formatTime } from '../../app/format';
+import { BallShow } from '../../components/BallShow';
 import { BigBall } from '../../components/BigBall';
 import { Board, type CellMark } from '../../components/Board';
 import { Dialog } from '../../components/Dialog';
 import { LastBalls } from '../../components/LastBalls';
+import { OpenRoomLink } from '../../components/RoomInvite';
 import { ballLabel, callNumber, callOrder, expandGlobe, uncallNumber } from '../../domain/match';
 import { winnerName } from '../../domain/wins';
 import type { TabProps } from '../MatchScreen';
+
+/** Mais curto que na sala: quem marca precisa do painel de volta. */
+const BALL_MS = 1_800;
 
 type Alert =
   | { kind: 'repetida'; number: number; order: number; at: number }
@@ -15,6 +20,8 @@ type Alert =
 
 export function PanelTab({ match, update, show }: TabProps) {
   const [alert, setAlert] = useState<Alert | null>(null);
+  const [shown, setShown] = useState<number | null>(null);
+  const hideBall = useCallback(() => setShown(null), []);
   const finished = match.finishedAt !== null;
   const last = match.calls.at(-1);
 
@@ -22,6 +29,7 @@ export function PanelTab({ match, update, show }: TabProps) {
     const result = callNumber(match, number, Date.now());
     if (result.status === 'marcada') {
       vibrate(30);
+      setShown(number);
       // Reaplica sobre o estado atual: dois toques rápidos não se atropelam.
       update((current) => {
         const applied = callNumber(current, number, Date.now());
@@ -85,8 +93,13 @@ export function PanelTab({ match, update, show }: TabProps) {
               Saiu uma bola acima de 75? Mudar para 90 bolas
             </button>
           )}
+          {!finished && <OpenRoomLink />}
         </div>
       </div>
+
+      {shown !== null && (
+        <BallShow key={match.calls.length} number={shown} ms={BALL_MS} onDone={hideBall} />
+      )}
 
       {alert?.kind === 'repetida' && (
         <Dialog tone="alerta" title="Já saiu!" onClose={() => setAlert(null)}>

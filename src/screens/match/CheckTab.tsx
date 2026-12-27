@@ -10,7 +10,6 @@ import {
   clearCell,
   FREE_CELL,
   letterOfCell,
-  lineName,
   lineThrough,
   nextEmptyCell,
   numbersForCell,
@@ -24,9 +23,12 @@ import {
   allowedPatterns,
   cardBlock,
   checkLine,
-  needsCardId,
+  closedAtBall,
+  maybeSameCard,
   PATTERN_LABEL,
   registerWin,
+  sameCardBlock,
+  winnerName,
   type CheckResult,
 } from '../../domain/wins';
 import { EMPTY_DRAFT, type CheckDraft, type TabProps } from '../MatchScreen';
@@ -78,22 +80,22 @@ function describe(result: CheckResult, match: Match, line: CardLine): { tone: st
 
 export function CheckTab({ match, update, show, draft, setDraft }: CheckTabProps) {
   const cardFieldId = useId();
-  const nameFieldId = useId();
-  const [registering, setRegistering] = useState(false);
-  const [playerName, setPlayerName] = useState('');
+  const [asking, setAsking] = useState(false);
   const [changingRules, setChangingRules] = useState(false);
   const roomOpen = useHostRoom().code !== null;
   const finished = match.finishedAt !== null;
 
   const { card, line, activeCell } = draft;
   const result = checkLine(match, card, line);
-  const blocked = cardBlock(match, draft.cardId, card, line);
+  const doubts = maybeSameCard(match, draft.cardId, line.pattern);
+  const blocked =
+    cardBlock(match, draft.cardId, card, line) ?? (draft.sameCard ? sameCardBlock(match, doubts) : null);
   // O bloqueio manda no veredito: "Bateu!" aqui faria anunciar vitória inválida.
   const message = blocked
     ? { tone: 'errado', title: 'Não vale', text: blocked }
     : describe(result, match, line);
   const picking = activeCell !== null && !blocked ? activeCell : null;
-  const change = (part: Partial<CheckDraft>) => setDraft({ ...draft, ...part });
+  const change = (part: Partial<CheckDraft>) => setDraft({ ...draft, sameCard: false, ...part });
 
   const choosePattern = (pattern: Pattern) => {
     const next = lineThrough(pattern, activeCell ?? cellsOf(line)[0]!) ?? { pattern, index: 0 };
@@ -122,12 +124,13 @@ export function CheckTab({ match, update, show, draft, setDraft }: CheckTabProps
     change({ card: next, activeCell: called ? nextEmptyCell(next, line, activeCell) : null });
   };
 
-  const register = (name = '') => {
+  const register = (otherCard = false) => {
     const outcome = registerWin(match, {
       ...draft,
       id: createId(),
       now: Date.now(),
-      playerName: name,
+      playerName: '',
+      otherCard,
     });
     if (!outcome.ok) return;
     update((current) => ({ ...current, wins: [...current.wins, outcome.win] }));
@@ -140,7 +143,7 @@ export function CheckTab({ match, update, show, draft, setDraft }: CheckTabProps
       <div className="check-setup">
         <div className="field">
           <label htmlFor={cardFieldId}>
-            Número da cartela{!match.oneLinePerCard && <small> (opcional)</small>}
+            Número da cartela<small> (opcional)</small>
           </label>
           <input
             id={cardFieldId}
@@ -233,11 +236,7 @@ export function CheckTab({ match, update, show, draft, setDraft }: CheckTabProps
                 <button
                   type="button"
                   className="button button-small button-primary"
-                  onClick={() => {
-                    if (!needsCardId(match, draft.cardId)) return register();
-                    setPlayerName('');
-                    setRegistering(true);
-                  }}
+                  onClick={() => (doubts.length > 0 ? setAsking(true) : register())}
                 >
                   {roomOpen ? 'Avisar a todos' : 'Registrar'}
                 </button>
@@ -251,55 +250,38 @@ export function CheckTab({ match, update, show, draft, setDraft }: CheckTabProps
         <RulesDialog match={match} update={update} onClose={() => setChangingRules(false)} />
       )}
 
-      {registering && (
-        <Dialog title="Registrar vitória" onClose={() => setRegistering(false)}>
-          <form
-            onSubmit={(event) => {
-              event.preventDefault();
-              register(playerName);
-            }}
-          >
-            <p>
-              {PATTERN_LABEL[line.pattern]}
-              {line.pattern === 'horizontal' || line.pattern === 'vertical' ? `, ${lineName(line)}` : ''}.
-            </p>
-            <div className="field">
-              <label htmlFor={`${cardFieldId}-r`}>Número da cartela</label>
-              <input
-                id={`${cardFieldId}-r`}
-                autoComplete="off"
-                required
-                value={draft.cardId}
-                onChange={(event) => change({ cardId: event.target.value })}
-              />
-            </div>
-            <div className="field">
-              <label htmlFor={nameFieldId}>Nome (opcional)</label>
-              <input
-                id={nameFieldId}
-                autoComplete="off"
-                value={playerName}
-                onChange={(event) => setPlayerName(event.target.value)}
-              />
-            </div>
-            {blocked && (
-              <p className="blocked" role="alert">
-                {blocked}
-              </p>
-            )}
-            <div className="dialog-actions">
-              <button type="button" className="button" onClick={() => setRegistering(false)}>
-                Cancelar
-              </button>
-              <button
-                type="submit"
-                className="button button-primary"
-                disabled={blocked !== null || draft.cardId.trim() === ''}
-              >
-                Registrar
-              </button>
-            </div>
-          </form>
+      {asking && (
+        <Dialog title="É outra cartela?" onClose={() => setAsking(false)}>
+          <p>
+            Sem o número da cartela, só você sabe. {doubts.length === 1 ? 'Já ganhou' : 'Já ganharam'}:
+          </p>
+          <ul className="list">
+            {doubts.map((win) => (
+              <li key={win.id} className="list-row">
+                <div className="list-main">
+                  <strong>{winnerName(win)}</strong>
+                  <span>
+                    {PATTERN_LABEL[win.pattern]}, na {closedAtBall(match, win)}ª bola
+                  </span>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <div className="dialog-actions">
+            <button
+              type="button"
+              className="button"
+              onClick={() => {
+                change({ sameCard: true });
+                setAsking(false);
+              }}
+            >
+              É a mesma
+            </button>
+            <button type="button" className="button button-primary" onClick={() => register(true)}>
+              É outra
+            </button>
+          </div>
         </Dialog>
       )}
     </>

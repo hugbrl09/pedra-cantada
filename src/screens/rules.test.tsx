@@ -15,24 +15,42 @@ async function winWith(pattern: string, ...labels: string[]) {
 }
 
 describe('regras da partida', () => {
-  it('sem limite, registra horizontal e vertical da mesma cartela', async () => {
-    openCheck(matchWith([1, 2, 3, 4, 5, 16, 31, 46, 61]));
-    await winWith('Vertical', 'B 1', 'B 2', 'B 3', 'B 4', 'B 5');
-    await tap('Registrar');
+  it('uma de cada: a cartela ganha na horizontal e na vertical, mas não duas vezes na horizontal', async () => {
+    openCheck(matchWith([1, 16, 31, 46, 61, 2, 17, 32, 47, 62, 3, 4, 5]));
     await winWith('Horizontal', 'B 1', 'I 16', 'N 31', 'G 46', 'O 61');
-    expect(verdict()).toContain('Bateu!');
     await tap('Registrar');
-    expect(wins()).toEqual(['vertical', 'horizontal']);
-  });
-
-  it('sem limite, a mesma linha não entra duas vezes', async () => {
-    openCheck(matchWith([1, 2, 3, 4, 5]));
-    await winWith('Vertical', 'B 1', 'B 2', 'B 3', 'B 4', 'B 5');
-    await tap('Registrar');
-    await winWith('Vertical', 'B 1', 'B 2', 'B 3', 'B 4', 'B 5');
-    expect(verdict()).toContain('já ganhou com esta linha');
+    await tap('Conferir');
+    await user.type(screen.getByLabelText(/Número da cartela/), '001');
+    expect(verdict()).toContain('Cada cartela só ganha uma vez na horizontal');
     expect(hasButton('Registrar')).toBe(false);
     expect(hasButton('Mudar regra')).toBe(false);
+    await tap('Vertical');
+    await fillCard('B 1', 'B 2', 'B 3', 'B 4', 'B 5');
+    expect(verdict()).toContain('Bateu!');
+    await tap('Registrar');
+    expect(wins()).toEqual(['horizontal', 'vertical']);
+  });
+
+  it('sem número, pergunta se é outra cartela antes de registrar na mesma direção', async () => {
+    openCheck(matchWith([1, 16, 31, 46, 61, 2, 17, 32, 47, 62]));
+    await fillCard('B 1', 'I 16', 'N 31', 'G 46', 'O 61');
+    await tap('Registrar');
+    expect(wins()).toEqual(['horizontal']);
+    const second = async () => {
+      await tap('Conferir');
+      await fillCard('B 2', 'I 17', 'N 32', 'G 47', 'O 62');
+      await tap('Registrar');
+      expect(document.querySelector('dialog[open]')!.textContent).toContain('Cartela sem númeroHorizontal, na 5ª bola');
+      expect(wins()).toEqual(['horizontal']);
+    };
+    await second();
+    await tapInDialog('É a mesma');
+    expect(verdict()).toContain('Não valeEsta cartela já bateu na horizontal, na 5ª bola');
+    expect(hasButton('Registrar')).toBe(false);
+    await tap('Limpar');
+    await second();
+    await tapInDialog('É outra');
+    expect(wins()).toEqual(['horizontal', 'horizontal']);
   });
 
   it('libera a cartela bloqueada mudando a regra ali mesmo', async () => {
@@ -44,11 +62,14 @@ describe('regras da partida', () => {
     await user.type(screen.getByLabelText(/Número da cartela/), '001');
     expect(verdict()).toContain('Agora só vale cartela cheia');
     await tap('Mudar regra');
-    await tapInDialog('Sem limite');
+    expect(document.querySelector('dialog')!.textContent).toContain('Uma vez: na horizontal, na vertical ou na diagonal');
+    await tapInDialog('Uma de cada');
     await tapInDialog('Pronto');
     expect(verdict()).not.toContain('Não vale');
     expect(screen.getByLabelText('Escolher número')).toBeTruthy();
     expect(wins()).toEqual(['vertical']);
+    await tap('Vertical');
+    expect(verdict()).toContain('Cada cartela só ganha uma vez na vertical');
   });
 
   it('desligar a diagonal com ela aberta volta para a horizontal', async () => {
@@ -97,16 +118,5 @@ describe('regras da partida', () => {
     await tap('Vertical');
     await fillCard('B 1', 'B 2', 'B 3', 'B 4', 'B 5');
     expect(verdict()).toContain('Esta linha já foi registrada, na 5ª bola');
-  });
-
-  it('com uma linha só, pede o número da cartela antes de registrar', async () => {
-    openCheck(matchWith([1, 2, 3, 4, 5], { oneLinePerCard: true }));
-    await tap('Vertical');
-    await fillCard('B 1', 'B 2', 'B 3', 'B 4', 'B 5');
-    await tap('Registrar');
-    expect(wins()).toEqual([]);
-    await user.type(document.querySelector('dialog input')!, '001');
-    await tapInDialog('Registrar');
-    expect(store.getSnapshot().matches[0]!.wins[0]!.cardId).toBe('001');
   });
 });

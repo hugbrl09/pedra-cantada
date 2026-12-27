@@ -132,3 +132,10 @@ export function newWins(before: RoomState | null, after: RoomState | null): Room
   if (!before || !after || before.matchId !== after.matchId) return [];
   return after.wins.filter((win) => !before.wins.some((item) => item.id === win.id));
 }
+
+/** A bola que acabou de sair. Não há quando alguém chega, volta ou desfaz. */
+export function newBall(before: RoomState | null, after: RoomState | null): number | null {
+  if (!before || !after || after.finished) return null;
+  const known = before.matchId === after.matchId ? before.calls.length : 0;
+  return after.calls.length > known ? after.calls.at(-1)! : null;
+}

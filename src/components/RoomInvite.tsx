@@ -1,54 +1,59 @@
 import { useState } from 'react';
 import { roomLink } from '../app/route';
 import { hasRooms } from '../app/room/connection';
-import { endRoom, openRoom, useHostRoom } from '../app/room/hostRoom';
+import { endRoom, giveUpRoom, openRoom, showInvite, useHostRoom } from '../app/room/hostRoom';
 import { plural } from '../app/format';
 import { formatRoomCode } from '../domain/room';
 import { Dialog } from './Dialog';
 import { QrCode } from './QrCode';
 
-/** Abre a sala ou mostra o convite dela. Some se não há servidor configurado. */
-export function RoomButton() {
+/** O código no alto da partida, para convidar quem chegar depois. */
+export function RoomTag() {
   const { code, link } = useHostRoom();
-  const [open, setOpen] = useState(false);
-  if (!hasRooms) return null;
-  const down = code !== null && link !== 'ligada';
+  if (code === null) return null;
+  const down = link !== 'ligada';
   return (
-    <>
-      <button
-        type="button"
-        className={`room-chip ${code ? (down ? 'room-chip-down' : 'room-chip-on') : ''}`}
-        onClick={() => setOpen(true)}
-      >
-        {code === null ? 'Abrir sala' : down ? 'Sala sem sinal' : `Sala ${formatRoomCode(code)}`}
-      </button>
-      {open && (code ? <Invite code={code} onClose={() => setOpen(false)} /> : <OpenRoom onClose={() => setOpen(false)} />)}
-    </>
+    <button type="button" className={`room-tag ${down ? 'room-tag-down' : ''}`} onClick={() => showInvite(true)}>
+      {down ? 'Sala sem sinal' : `Sala ${formatRoomCode(code)}`}
+    </button>
   );
 }
 
-function OpenRoom({ onClose }: { onClose: () => void }) {
-  const { status } = useHostRoom();
-  const opening = status === 'abrindo';
+/** Para quem começou sem sala e mudou de ideia. */
+export function OpenRoomLink() {
+  const { code } = useHostRoom();
+  if (!hasRooms || code !== null) return null;
   return (
-    <Dialog title="Abrir uma sala" onClose={onClose}>
-      <p>
-        Quem entrar vê no próprio celular ou na TV cada bola que você marcar. Só você marca, e nomes e
-        dinheiro não aparecem para ninguém.
+    <button type="button" className="link" onClick={() => void openRoom()}>
+      Abrir sala para todos acompanharem
+    </button>
+  );
+}
+
+export function RoomInvite() {
+  const { code, inviting } = useHostRoom();
+  if (!inviting) return null;
+  return code === null ? <Opening /> : <Invite code={code} onClose={() => showInvite(false)} />;
+}
+
+function Opening() {
+  const failed = useHostRoom().status === 'falhou';
+  return (
+    <Dialog title={failed ? 'A sala não abriu' : 'Abrindo a sala…'} onClose={giveUpRoom}>
+      <p role="status">
+        {failed
+          ? 'Veja se há internet. A partida já começou e funciona normal sem a sala.'
+          : 'O QR code para os outros acompanharem já aparece.'}
       </p>
-      {status === 'falhou' && (
-        <p className="field-error" role="alert">
-          Não deu para abrir a sala. Veja se há internet e tente de novo. A partida continua normal sem
-          ela.
-        </p>
-      )}
       <div className="dialog-actions">
-        <button type="button" className="button" onClick={onClose}>
-          Agora não
+        <button type="button" className="button" onClick={giveUpRoom}>
+          Jogar sem sala
         </button>
-        <button type="button" className="button button-primary" disabled={opening} onClick={() => void openRoom()}>
-          {opening ? 'Abrindo…' : 'Abrir sala'}
-        </button>
+        {failed && (
+          <button type="button" className="button button-primary" onClick={() => void openRoom()}>
+            Tentar de novo
+          </button>
+        )}
       </div>
     </Dialog>
   );

@@ -9,6 +9,7 @@ import { connectRoom, hasRooms, ROOM_SERVER, type Connection, type Link } from '
  */
 
 export const HOST_KEY = 'pedra-cantada:sala';
+const WANTED_KEY = 'pedra-cantada:quer-sala';
 const CREATE_TIMEOUT_MS = 10_000;
 
 interface SavedRoom {
@@ -24,14 +25,17 @@ export interface HostRoom {
   link: Link;
   people: number;
   status: 'livre' | 'abrindo' | 'falhou';
+  /** O convite, com o QR code, está na tela. */
+  inviting: boolean;
 }
 
-const CLOSED: HostRoom = { code: null, link: 'conectando', people: 0, status: 'livre' };
+const CLOSED: HostRoom = { code: null, link: 'conectando', people: 0, status: 'livre', inviting: false };
 
 let snapshot = CLOSED;
 let saved: SavedRoom | null = null;
 let connection: Connection | null = null;
 let lastSent = '';
+let attempt = 0;
 const listeners = new Set<() => void>();
 
 function set(next: Partial<HostRoom>): void {
@@ -85,7 +89,7 @@ function forget(): void {
 
 function connect(room: SavedRoom): void {
   saved = room;
-  set({ ...CLOSED, code: room.code });
+  set({ ...CLOSED, code: room.code, inviting: snapshot.inviting });
   connection = connectRoom(room.code, {
     onLink(link) {
       set({ link });
@@ -101,9 +105,11 @@ function connect(room: SavedRoom): void {
   });
 }
 
+/** Abre a sala com o convite já na tela. A partida não espera por ela. */
 export async function openRoom(): Promise<void> {
   if (snapshot.code || snapshot.status === 'abrindo') return;
-  set({ status: 'abrindo' });
+  const current = ++attempt;
+  set({ status: 'abrindo', inviting: true });
   try {
     const response = await fetch(`${ROOM_SERVER}/salas`, {
       method: 'POST',
@@ -111,11 +117,37 @@ export async function openRoom(): Promise<void> {
     });
     if (!response.ok) throw new Error(`sala: ${response.status}`);
     const { code, token } = (await response.json()) as { code: string; token: string };
+    // Desistiu enquanto abria: a sala vazia se apaga sozinha no servidor.
+    if (current !== attempt) return;
     const room = { code, token, matchId: null };
     save(room);
     connect(room);
   } catch {
-    set({ status: 'falhou' });
+    if (current === attempt) set({ status: 'falhou' });
+  }
+}
+
+export function giveUpRoom(): void {
+  attempt += 1;
+  set({ status: 'livre', inviting: false });
+}
+
+export const showInvite = (inviting: boolean): void => set({ inviting });
+
+/** A escolha de abrir ou não a sala vale para a próxima partida. */
+export function wantsRoom(): boolean {
+  try {
+    return localStorage.getItem(WANTED_KEY) !== 'nao';
+  } catch {
+    return true;
+  }
+}
+
+export function rememberWantsRoom(wanted: boolean): void {
+  try {
+    localStorage.setItem(WANTED_KEY, wanted ? 'sim' : 'nao');
+  } catch {
+    // Na próxima partida ele escolhe de novo.
   }
 }
 

@@ -3,7 +3,7 @@ import { useWakeLock } from '../app/device';
 import { formatDay } from '../app/format';
 import { go, matchHash, replaceWith, TABS, type MatchView, type Tab } from '../app/route';
 import { store } from '../app/store';
-import { RoomButton } from '../components/RoomButton';
+import { RoomInvite, RoomTag } from '../components/RoomInvite';
 import { cellsOf, EMPTY_CARD, nextEmptyCell, type Card, type CardLine } from '../domain/card';
 import type { Match } from '../domain/types';
 import { allowedPatterns } from '../domain/wins';
@@ -28,6 +28,8 @@ export interface CheckDraft {
   line: CardLine;
   /** Casa que vai receber o próximo número. */
   activeCell: number | null;
+  /** Quem confere disse que é uma cartela que já ganhou. */
+  sameCard: boolean;
 }
 
 const FIRST_LINE: CardLine = { pattern: 'horizontal', index: 0 };
@@ -37,6 +39,7 @@ export const EMPTY_DRAFT: CheckDraft = {
   card: EMPTY_CARD,
   line: FIRST_LINE,
   activeCell: cellsOf(FIRST_LINE)[0]!,
+  sameCard: false,
 };
 
 export interface TabProps {
@@ -67,7 +70,7 @@ export function MatchScreen({ match, view }: { match: Match; view: MatchView }) 
         <button type="button" className="back" onClick={() => go('#/')}>
           Início
         </button>
-        {!finished && <RoomButton />}
+        {!finished && <RoomTag />}
         <p>
           {finished && <span className="ended">Encerrada, {formatDay(match.createdAt)}</span>}
           <strong>{match.calls.length}</strong> de {match.globeSize}<span className="bar-unit"> bolas</span>
@@ -95,6 +98,7 @@ export function MatchScreen({ match, view }: { match: Match; view: MatchView }) 
           </button>
         ))}
       </nav>
+      {!finished && <RoomInvite />}
     </div>
   );
 }

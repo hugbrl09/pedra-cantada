@@ -10,7 +10,8 @@ depois de aberto uma vez. As partidas ficam salvas só no próprio celular.
 
 ## O que faz
 
-- **Painel:** marca as bolas chamadas, avisa quando uma repete, desfaz enganos
+- **Painel:** marca as bolas chamadas, mostra cada uma em tela cheia, avisa quando uma repete e
+  desfaz enganos
 - **Conferir:** copia a linha da cartela numa 5x5 na tela e diz se bateu e em qual bola fechou
 - **Bolas:** lista o que deve estar na mesa e no globo, para achar bola perdida
 - **Ganhadores:** guarda quem bateu, aponta empates e desempata na pedra maior
@@ -23,8 +24,11 @@ depois de aberto uma vez. As partidas ficam salvas só no próprio celular.
 - Cartela 5x5 com FREE no meio, de 1 a 75: B até 15, I até 30, N até 45, G até 60 e O até 75.
 - O globo pode ter 75 ou 90 bolas. As de 76 a 90 não existem na cartela.
 - Valem horizontal, vertical, cartela cheia e, se escolhido na criação, diagonal.
-- Quantas linhas cada cartela pode ganhar também se escolhe: sem limite, ou uma só, e aí
-  ela só ganha de novo com cartela cheia. O limite é por cartela, não por pessoa.
+- Quantas linhas cada cartela pode ganhar também se escolhe: uma só, ou uma de cada (uma na
+  horizontal e uma na vertical, em qualquer posição). Depois disso, só com cartela cheia. O
+  limite é por cartela, não por pessoa.
+- O número da cartela é opcional ao registrar. Se fizer falta para aplicar o limite, o app
+  pergunta se é a mesma cartela.
 - As duas escolhas podem mudar com a partida andando, em Ganhadores.
 - As bolas da pedra maior não contam como chamadas.
 
@@ -32,8 +36,9 @@ O que vem pela frente está no [roadmap](ROADMAP.md).
 
 ## Sala ao vivo
 
-- Só o celular que abriu a sala marca. Quem entra vê a última bola, as anteriores, o painel e o
-  aviso de "Bateu!".
+- A sala abre junto com a partida, se quem marca quiser, e já mostra o QR code.
+- Só o celular que abriu a sala marca. Quem entra vê cada bola em tela cheia, as anteriores, o
+  painel e o aviso de "Bateu!".
 - A sala vale para várias partidas seguidas e se apaga depois de 12 horas sem bola marcada.
 - O jogo não depende dela: sem internet, quem marca continua, e a sala se atualiza na volta.
 - Só saem do celular os números chamados e o tipo de cada vitória. Nomes, cartelas e dinheiro

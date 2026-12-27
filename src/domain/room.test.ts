@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { matchWith, PHOTO_CARD } from '../test/helpers';
-import { createRoomCode, formatRoomCode, newWins, parseHostMessage, parseRoomCode, parseRoomState, toRoomState } from './room';
+import { createRoomCode, formatRoomCode, newBall, newWins, parseHostMessage, parseRoomCode, parseRoomState, toRoomState } from './room';
 import { registerWin } from './wins';
 
 function wonMatch() {
@@ -51,5 +51,18 @@ describe('sala', () => {
     expect(newWins(after, after)).toEqual([]);
     expect(newWins(null, after)).toEqual([]);
     expect(newWins({ ...before, matchId: 'outra' }, after)).toEqual([]);
+  });
+
+  it('só mostra em tela cheia a bola que acabou de sair', () => {
+    const now = { ...toRoomState(wonMatch()), wins: [] };
+    const start = { ...now, calls: [] };
+    expect(newBall({ ...now, calls: [10] }, now)).toBe(60);
+    expect(newBall(null, now)).toBeNull();
+    expect(newBall(now, now)).toBeNull();
+    expect(newBall(now, { ...now, calls: [10, 2] })).toBeNull();
+    expect(newBall(start, { ...start, calls: [7] })).toBe(7);
+    expect(newBall(now, { ...start, matchId: 'outra' })).toBeNull();
+    expect(newBall(now, { ...start, matchId: 'outra', calls: [7] })).toBe(7);
+    expect(newBall({ ...now, calls: [10] }, { ...now, finished: true })).toBeNull();
   });
 });

@@ -13,8 +13,9 @@ Tamanho: **P** é um ajuste, **M** é uma função nova, **G** muda como o app f
 - **Ganhadores, pedra maior e caixa**
 - **Instalação** pelo navegador e uso sem internet
 - **Visual** de cartela de papel com carimbo, em colunas B-I-N-G-O
-- **Regras por partida:** se a diagonal vale e quantas linhas cada cartela pode ganhar
+- **Regras por partida:** se a diagonal vale e se a cartela ganha uma linha só ou uma de cada
 - **Registro com um toque:** nome e número da cartela ficam para depois
+- **Bola em tela cheia:** cada número aparece grande antes de voltar o painel
 - **Sala ao vivo:** todos acompanham no celular ou na TV, por código ou QR code
 
 ## Próximo

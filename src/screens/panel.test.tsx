@@ -31,4 +31,16 @@ describe('painel', () => {
     expect(screen.getByLabelText('Última bola').textContent).toContain('82');
     expect(store.getSnapshot().matches[0]!.calls).toHaveLength(2);
   });
+
+  it('a bola marcada aparece em tela cheia e um toque volta ao painel', async () => {
+    await startMatch();
+    await callBalls('N 42');
+    const full = document.querySelector('.ball-show')!;
+    expect(full.textContent).toBe('N 42');
+    await user.click(full);
+    expect(document.querySelector('.ball-show')).toBeNull();
+    // Repetida e desfeita não são bola nova.
+    await callBalls('N 42');
+    expect(document.querySelector('.ball-show')).toBeNull();
+  });
 });

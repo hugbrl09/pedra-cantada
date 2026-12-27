@@ -1,10 +1,13 @@
 import { useState } from 'react';
 import { createId } from '../app/createId';
+import { hasRooms } from '../app/room/connection';
+import { openRoom, rememberWantsRoom, useHostRoom, wantsRoom } from '../app/room/hostRoom';
 import { go, matchHash, replaceWith } from '../app/route';
 import { store, useStore } from '../app/store';
 import { Choice, CountField, MoneyField } from '../components/Fields';
 import { RulesFields } from '../components/RulesFields';
 import { createMatch, finishMatch } from '../domain/match';
+import { formatRoomCode } from '../domain/room';
 import type { GlobeSize, Rules } from '../domain/types';
 
 export function NewMatchScreen() {
@@ -17,6 +20,8 @@ export function NewMatchScreen() {
     allowDiagonal: previous?.allowDiagonal ?? true,
     oneLinePerCard: previous?.oneLinePerCard ?? false,
   });
+  const { code } = useHostRoom();
+  const [withRoom, setWithRoom] = useState(wantsRoom);
   const [cardPriceCents, setCardPriceCents] = useState(0);
   const [cardsSold, setCardsSold] = useState(0);
 
@@ -31,6 +36,10 @@ export function NewMatchScreen() {
       cash: { cardPriceCents, cardsSold, reservedCents: 0 },
     });
     store.add(match);
+    if (hasRooms && !code) {
+      rememberWantsRoom(withRoom);
+      if (withRoom) void openRoom();
+    }
     replaceWith(matchHash(match.id));
   };
 
@@ -62,6 +71,34 @@ export function NewMatchScreen() {
       </section>
 
       <RulesFields rules={rules} onChange={(part) => setRules({ ...rules, ...part })} />
+
+      {hasRooms && (
+        <section className="group">
+          <h2>Sala ao vivo</h2>
+          {code === null ? (
+            <>
+              <Choice
+                label="Sala ao vivo"
+                value={withRoom ? 'sim' : 'nao'}
+                options={[
+                  { value: 'sim', label: 'Abrir sala' },
+                  { value: 'nao', label: 'Sem sala' },
+                ]}
+                onChange={(value) => setWithRoom(value === 'sim')}
+              />
+              <p className="hint">
+                {withRoom
+                  ? 'Ao começar, aparece o QR code para os outros acompanharem no celular ou na TV. Nomes e dinheiro só você vê.'
+                  : 'Só este celular mostra a partida. Dá para abrir a sala depois, embaixo do painel.'}
+              </p>
+            </>
+          ) : (
+            <p className="hint">
+              A sala {formatRoomCode(code)} continua aberta. Quem está nela vê a partida nova sozinho.
+            </p>
+          )}
+        </section>
+      )}
 
       <section className="group">
         <h2>Dinheiro (opcional)</h2>

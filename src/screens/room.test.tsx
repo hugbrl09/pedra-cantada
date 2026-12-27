@@ -15,35 +15,33 @@ afterEach(() => vi.unstubAllGlobals());
 const text = () => document.body.textContent!;
 const lastState = () => FakeSocket.last.messages.filter((message) => message.type === 'state').at(-1)?.state;
 
-async function openHostRoom() {
-  await tap('Abrir sala');
-  await tapInDialog('Abrir sala');
+/** Começa a partida já com a sala, como o app oferece. */
+async function startWithRoom() {
+  await startMatch({ room: true });
+  await screen.findByLabelText('QR code da sala');
   FakeSocket.last.accept();
 }
 
 describe('quem marca', () => {
-  it('abre a sala, mostra código e QR, e cada bola vai para todos', async () => {
-    await startMatch();
-    await callBalls('B 7');
-    await openHostRoom();
+  it('começar já abre a sala com código e QR, e cada bola vai para todos', async () => {
+    await startWithRoom();
     expect(create).toHaveBeenCalledOnce();
     expect(FakeSocket.last.messages[0]).toEqual({ type: 'host', token: 'segredo' });
-    expect(lastState()!.calls).toEqual([7]);
+    expect(lastState()!.calls).toEqual([]);
     expect(text()).toContain('482 915');
     expect(screen.getByLabelText('QR code da sala')).toBeTruthy();
     expect(text()).not.toContain('segredo');
     FakeSocket.last.deliver({ type: 'people', count: 3 });
     expect(text()).toContain('3 pessoas acompanhando');
     await tapInDialog('Pronto');
-    await callBalls('N 42');
+    await callBalls('B 7', 'N 42');
     expect(lastState()!.calls).toEqual([7, 42]);
     await tap('Desfazer N 42');
     expect(lastState()!.calls).toEqual([7]);
   });
 
   it('sem internet o jogo segue, e a sala recebe tudo na volta', async () => {
-    await startMatch();
-    await openHostRoom();
+    await startWithRoom();
     await tapInDialog('Pronto');
     FakeSocket.last.fail();
     expect(hasButton('Sala sem sinal')).toBe(true);
@@ -55,21 +53,46 @@ describe('quem marca', () => {
     expect(hasButton('Sala 482 915')).toBe(true);
   });
 
-  it('não abriu: avisa e a partida continua', async () => {
-    create.mockRejectedValueOnce(new Error('sem rede'));
-    await startMatch();
-    await tap('Abrir sala');
-    await tapInDialog('Abrir sala');
-    expect(screen.getByRole('alert').textContent).toContain('Não deu para abrir a sala');
-    await tapInDialog('Agora não');
+  it('sem internet, a partida começa do mesmo jeito', async () => {
+    create.mockRejectedValue(new Error('sem rede'));
+    await startMatch({ room: true });
+    await screen.findByText('A sala não abriu');
+    expect(store.getSnapshot().matches).toHaveLength(1);
+    await tapInDialog('Tentar de novo');
+    expect(create).toHaveBeenCalledTimes(2);
+    await screen.findByText('A sala não abriu');
+    await tapInDialog('Jogar sem sala');
+    expect(document.querySelector('dialog')).toBeNull();
     await callBalls('B 7');
     expect(store.getSnapshot().matches[0]!.calls).toHaveLength(1);
   });
 
+  it('quem desiste enquanto a sala abre fica sem sala', async () => {
+    let answer!: (response: Response) => void;
+    create.mockReturnValueOnce(new Promise<Response>((done) => (answer = done)));
+    await startMatch({ room: true });
+    await tapInDialog('Jogar sem sala');
+    await act(async () => answer(Response.json({ code: '482915', token: 'segredo' }, { status: 201 })));
+    expect(FakeSocket.all).toHaveLength(0);
+    expect(hasButton('Abrir sala para todos acompanharem')).toBe(true);
+  });
+
+  it('sem sala não chama o servidor, e a escolha vale para a próxima partida', async () => {
+    await startMatch();
+    expect(create).not.toHaveBeenCalled();
+    await tap('Início');
+    await tap('Nova partida');
+    expect(screen.getByRole('button', { name: 'Sem sala' }).getAttribute('aria-pressed')).toBe('true');
+  });
+
   it('um toque avisa a todos quem bateu, sem mandar nome nem cartela', async () => {
     openCheck(matchWith([1, 2, 3, 4, 5]));
-    await openHostRoom();
+    await tap('Painel');
+    await tap('Abrir sala para todos acompanharem');
+    await screen.findByLabelText('QR code da sala');
+    FakeSocket.last.accept();
     await tapInDialog('Pronto');
+    await tap('Conferir');
     await user.type(screen.getByLabelText(/Número da cartela/), '001');
     await tap('Vertical');
     await fillCard('B 1', 'B 2', 'B 3', 'B 4', 'B 5');
@@ -78,14 +101,17 @@ describe('quem marca', () => {
   });
 
   it('a sala continua na próxima partida e depois de fechar o app', async () => {
-    await startMatch();
-    await openHostRoom();
+    await startWithRoom();
     await tapInDialog('Pronto');
     await callBalls('B 7');
     const first = lastState()!.matchId;
     await tap('Início');
     await tap('Nova partida');
+    expect(text()).toContain('A sala 482 915 continua aberta');
     await tap('Começar');
+    // O convite só aparece quando a sala abre.
+    expect(document.querySelector('dialog')).toBeNull();
+    expect(create).toHaveBeenCalledOnce();
     expect(lastState()!).toMatchObject({ calls: [], finished: false });
     expect(lastState()!.matchId).not.toBe(first);
 
@@ -94,13 +120,12 @@ describe('quem marca', () => {
   });
 
   it('encerrar avisa o servidor e volta a oferecer sala', async () => {
-    await startMatch();
-    await openHostRoom();
+    await startWithRoom();
     const socket = FakeSocket.last;
     await tapInDialog('Encerrar sala');
     await tapInDialog('Encerrar sala');
     expect(socket.messages.at(-1)).toEqual({ type: 'end' });
-    expect(hasButton('Abrir sala')).toBe(true);
+    expect(hasButton('Abrir sala para todos acompanharem')).toBe(true);
     expect(localStorage.getItem('pedra-cantada:sala')).toBeNull();
   });
 });
@@ -144,6 +169,36 @@ describe('quem acompanha', () => {
     expect(lastBall()).toContain('B 7');
     show(state([], { matchId: 'm2' }));
     expect(lastBall()).toContain('Esperando a primeira bola');
+  });
+
+  it('mostra em tela cheia só a bola que acabou de sair', () => {
+    vi.useFakeTimers();
+    try {
+      const full = () => document.querySelector('.ball-show')?.textContent ?? null;
+      enter();
+      show(state([7, 42]));
+      expect(full()).toBeNull();
+      show(state([7, 42, 70]));
+      expect(full()).toBe('O 70');
+      // Outra bola antes de a primeira sumir recomeça a contagem.
+      act(() => void vi.advanceTimersByTime(2_000));
+      show(state([7, 42, 70, 1]));
+      act(() => void vi.advanceTimersByTime(2_000));
+      expect(full()).toBe('B 1');
+      act(() => void vi.advanceTimersByTime(1_300));
+      expect(full()).toBeNull();
+      expect(lastBall()).toContain('B 1');
+      // Desfeita sai na hora; com "Bateu!" quem aparece é o aviso.
+      show(state([7, 42, 70, 1, 2]));
+      show(state([7, 42, 70, 1]));
+      expect(full()).toBeNull();
+      show(state([7, 42, 70, 1, 2]));
+      show(state([7, 42, 70, 1, 2], { wins: [win] }));
+      expect(full()).toBeNull();
+      expect(screen.getByRole('dialog')).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('anuncia quem bateu e some na próxima bola', () => {

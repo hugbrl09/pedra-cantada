@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useWakeLock } from '../app/device';
 import { go } from '../app/route';
 import { forgetLastRoom, rememberLastRoom, useRoomView } from '../app/room/viewRoom';
+import { BallShow } from '../components/BallShow';
 import { Board, type CellMark } from '../components/Board';
 import { Dialog } from '../components/Dialog';
 import { LastBalls } from '../components/LastBalls';
@@ -9,10 +10,11 @@ import { formatRoomCode, ROOM_CLOSE, type RoomWin } from '../domain/room';
 import { PATTERN_LABEL } from '../domain/wins';
 
 const ANNOUNCE_MS = 12_000;
+const BALL_MS = 3_200;
 
 /** O que cada pessoa vê no próprio celular ou na TV. Aqui nada se marca. */
 export function RoomScreen({ code }: { code: string }) {
-  const { link, loaded, state, announced, endedWith, dismiss } = useRoomView(code);
+  const { link, loaded, state, shown, announced, endedWith, dismiss, hideBall } = useRoomView(code);
   const ended = endedWith !== null;
   useWakeLock(!ended);
 
@@ -68,6 +70,7 @@ export function RoomScreen({ code }: { code: string }) {
           </p>
         )}
       </main>
+      {shown !== null && <BallShow key={calls.length} number={shown} ms={BALL_MS} onDone={hideBall} />}
       {announced.length > 0 && (
         <Announcement key={announced.map((win) => win.id).join()} wins={announced} onClose={dismiss} />
       )}

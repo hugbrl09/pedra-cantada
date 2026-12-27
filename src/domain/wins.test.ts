@@ -2,18 +2,18 @@ import { describe, expect, it } from 'vitest';
 import { matchWith, numbersOn, OTHER_CARD, PHOTO_CARD } from '../test/helpers';
 import { cellsOf, EMPTY_CARD, placeNumber, type Card, type CardLine } from './card';
 import type { Match, Pattern } from './types';
-import { cardKey, checkLine, editWin, findTies, registerWin, removeWin, winnerName } from './wins';
+import { cardKey, checkLine, editWin, findTies, maybeSameCard, registerWin, removeWin, sameCardBlock, winnerName } from './wins';
 
 const line = (pattern: Pattern, index = 0): CardLine => ({ pattern, index });
 const ALL_LINES: CardLine[] = [
   ...[0, 1, 2, 3, 4].flatMap((index) => [line('horizontal', index), line('vertical', index)]),
   line('diagonal', 0), line('diagonal', 1), line('cheia'),
 ];
-const register = (match: Match, cardId: string, card: Card, where: CardLine) =>
-  registerWin(match, { id: `${cardId}-${where.pattern}`, now: 1, cardId, playerName: '', card, line: where });
+const register = (match: Match, cardId: string, card: Card, where: CardLine, otherCard = false) =>
+  registerWin(match, { id: `${cardId}-${where.pattern}`, now: 1, cardId, playerName: '', card, line: where, otherCard });
 
-function win(match: Match, cardId: string, card: Card, where: CardLine): Match {
-  const result = register(match, cardId, card, where);
+function win(match: Match, cardId: string, card: Card, where: CardLine, otherCard = false): Match {
+  const result = register(match, cardId, card, where, otherCard);
   if (!result.ok) throw new Error(result.reason);
   return result.match;
 }
@@ -71,33 +71,42 @@ describe('conferir a linha certa', () => {
 describe('regra por cartela', () => {
   const calls = [...numbersOn(PHOTO_CARD), ...numbersOn(OTHER_CARD)];
   const all = matchWith(calls, { oneLinePerCard: true });
-  const free = matchWith(calls);
+  const each = matchWith(calls);
 
-  // Relatado depois do jogo de 26/12: jogaram sem o limite e o app recusava.
-  it('sem limite, a mesma cartela ganha em todas as linhas e na cheia, uma vez em cada', () => {
-    const match = ALL_LINES.reduce((current, where) => win(current, '001', PHOTO_CARD, where), free);
-    expect(match.wins).toHaveLength(ALL_LINES.length);
-    for (const where of ALL_LINES) {
-      const again = register(match, '1', PHOTO_CARD, where);
-      expect(again.ok).toBe(false);
-      if (!again.ok) expect(again.reason).toContain(where.pattern === 'cheia' ? 'já ganhou com cartela cheia' : 'já ganhou com esta linha');
+  // Relatado em 27/12: quem ganhava na linha 1 podia ganhar de novo na linha 2.
+  it.each(['horizontal', 'vertical'] as const)('uma de cada: quem ganhou na %s não ganha nela de novo, em linha nenhuma', (pattern) => {
+    for (const first of [0, 1, 2, 3, 4]) {
+      const match = win(each, '001', PHOTO_CARD, line(pattern, first));
+      for (const next of [0, 1, 2, 3, 4]) {
+        expect(() => win(match, '1', PHOTO_CARD, line(pattern, next))).toThrow(`Cada cartela só ganha uma vez na ${pattern}`);
+      }
     }
   });
 
-  it('sem limite, uma linha esquecida ainda entra depois da cartela cheia', () => {
-    const match = win(free, '001', PHOTO_CARD, line('cheia'));
+  it('uma de cada: ganha uma vez na horizontal, uma na vertical e ainda na cheia', () => {
+    const match = [line('horizontal', 0), line('vertical', 3), line('cheia')].reduce(
+      (current, where) => win(current, '001', PHOTO_CARD, where), each);
+    expect(match.wins.map((item) => item.pattern)).toEqual(['horizontal', 'vertical', 'cheia']);
+    expect(() => win(match, '001', PHOTO_CARD, line('cheia'))).toThrow('já ganhou com cartela cheia');
+    // A diagonal, quando vale, também conta uma vez só.
+    const diagonal = win(match, '001', PHOTO_CARD, line('diagonal', 0));
+    expect(() => win(diagonal, '001', PHOTO_CARD, line('diagonal', 1))).toThrow('uma vez na diagonal');
+  });
+
+  it('uma linha esquecida ainda entra depois da cartela cheia, menos com uma só', () => {
+    const match = win(each, '001', PHOTO_CARD, line('cheia'));
     expect(win(match, '001', PHOTO_CARD, line('horizontal')).wins).toHaveLength(2);
     expect(() => win({ ...match, oneLinePerCard: true }, '001', PHOTO_CARD, line('horizontal'))).toThrow('já ganhou com cartela cheia');
   });
 
   it('mudar a regra no meio vale para as próximas e mantém as registradas', () => {
-    const match = win(win(free, '001', PHOTO_CARD, line('vertical')), '001', PHOTO_CARD, line('horizontal'));
+    const match = win(win(each, '001', PHOTO_CARD, line('vertical')), '001', PHOTO_CARD, line('horizontal'));
     const strict = { ...match, oneLinePerCard: true };
     expect(() => win(strict, '001', PHOTO_CARD, line('vertical', 2))).toThrow('só vale cartela cheia');
     expect(win(strict, '001', PHOTO_CARD, line('cheia')).wins).toHaveLength(3);
   });
 
-  it('com o limite, depois de uma linha a mesma cartela só ganha com cheia', () => {
+  it('uma só: depois de uma linha a mesma cartela só ganha com cheia', () => {
     const match = win(all, '001', PHOTO_CARD, line('vertical'));
     for (const where of ALL_LINES.filter((item) => item.pattern !== 'cheia')) {
       const again = register(match, '1', PHOTO_CARD, where);
@@ -115,10 +124,9 @@ describe('regra por cartela', () => {
     expect(match.wins).toHaveLength(2);
   });
 
-  it('recusa diagonal desligada, cartela sem número e quem não bateu', () => {
+  it('recusa diagonal desligada e quem não bateu', () => {
     const noDiagonal = matchWith(numbersOn(PHOTO_CARD), { allowDiagonal: false });
     expect(() => win(noDiagonal, '1', PHOTO_CARD, line('diagonal'))).toThrow('diagonal não vale');
-    expect(() => win(all, '  ', PHOTO_CARD, line('vertical'))).toThrow('Digite o número');
     expect(() => win(matchWith([10]), '9', PHOTO_CARD, line('vertical'))).toThrow('ainda não bateu');
   });
 
@@ -139,10 +147,11 @@ describe('regra por cartela', () => {
 describe('vitória sem número de cartela', () => {
   const calls = [...numbersOn(PHOTO_CARD), ...numbersOn(OTHER_CARD)];
 
-  it('entra sem limite, não repete a mesma linha e aceita o número depois', () => {
+  it('a primeira entra direto, não repete a mesma linha e aceita o número depois', () => {
     let match = win(matchWith(calls), '', PHOTO_CARD, line('vertical'));
     expect(winnerName(match.wins[0]!)).toBe('Cartela sem número');
-    expect(() => win(match, '001', PHOTO_CARD, line('vertical'))).toThrow('Esta linha já foi registrada');
+    expect(() => win(match, '001', PHOTO_CARD, line('vertical'), true)).toThrow('Esta linha já foi registrada');
+    // Direção diferente não gera dúvida.
     match = win(match, '001', PHOTO_CARD, line('horizontal'));
     const edited = editWin(match, match.wins[0]!.id, { cardId: ' 001 ', playerName: ' Ana ' });
     if (!edited.ok) throw new Error(edited.reason);
@@ -150,14 +159,37 @@ describe('vitória sem número de cartela', () => {
     expect(edited.match.wins).toHaveLength(2);
   });
 
-  it('com o limite de uma linha, o número é obrigatório, também na correção', () => {
-    const match = win(matchWith(calls, { oneLinePerCard: true }), '001', PHOTO_CARD, line('vertical'));
-    const both = win(match, '002', OTHER_CARD, line('vertical'));
-    expect(editWin(both, both.wins[1]!.id, { cardId: '', playerName: '' })).toMatchObject({ ok: false });
+  it('na mesma direção, só entra se disserem que é outra cartela', () => {
+    const match = win(matchWith(calls), '', PHOTO_CARD, line('horizontal'));
+    for (const cardId of ['', '002']) {
+      expect(maybeSameCard(match, cardId, 'horizontal')).toEqual(match.wins);
+      expect(() => win(match, cardId, OTHER_CARD, line('horizontal'))).toThrow('Diga se é outra cartela');
+      expect(win(match, cardId, OTHER_CARD, line('horizontal'), true).wins).toHaveLength(2);
+    }
+    expect(sameCardBlock(match, match.wins)).toMatch(/^Esta cartela já bateu na horizontal, na \d+ª bola\. Cada cartela só ganha uma vez na horizontal\.$/);
+    expect(maybeSameCard(match, '', 'vertical')).toEqual([]);
+    expect(maybeSameCard(match, '', 'cheia')).toEqual([]);
+    // Com os dois números não há o que perguntar.
+    const named = win(matchWith(calls), '001', PHOTO_CARD, line('horizontal'));
+    expect(maybeSameCard(named, '002', 'horizontal')).toEqual([]);
+    expect(maybeSameCard(named, '', 'horizontal')).toEqual(named.wins);
+  });
+
+  it('uma só: a dúvida vale para qualquer direção', () => {
+    const match = win(matchWith(calls, { oneLinePerCard: true }), '', PHOTO_CARD, line('horizontal'));
+    expect(maybeSameCard(match, '', 'vertical')).toEqual(match.wins);
+    expect(sameCardBlock(match, match.wins)).toContain('Agora só vale cartela cheia');
+    expect(maybeSameCard(match, '', 'cheia')).toEqual([]);
+  });
+
+  it('a correção do número respeita a regra', () => {
+    const first = win(matchWith(calls), '001', PHOTO_CARD, line('vertical'));
+    const both = win(first, '002', OTHER_CARD, line('vertical'));
     expect(editWin(both, '002-vertical', { cardId: '1', playerName: '' })).toMatchObject({
-      ok: false, reason: expect.stringContaining('só vale cartela cheia') as string,
+      ok: false, reason: expect.stringContaining('uma vez na vertical') as string,
     });
     expect(editWin(both, '002-vertical', { cardId: '2', playerName: 'Zé' })).toMatchObject({ ok: true });
+    expect(editWin(both, '002-vertical', { cardId: '', playerName: '' })).toMatchObject({ ok: true });
   });
 
   it('duas sem número na mesma bola contam como empate', () => {

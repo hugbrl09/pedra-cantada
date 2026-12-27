@@ -47,7 +47,10 @@ export interface CashBox {
 /** O que os organizadores decidem e pode mudar com a partida andando. */
 export interface Rules {
   allowDiagonal: boolean;
-  /** A cartela que já ganhou numa linha só volta a ganhar com cartela cheia. */
+  /**
+   * Ligada, a cartela ganha com uma linha só. Desligada, ganha uma vez em cada
+   * direção: uma na horizontal e uma na vertical. Cartela cheia vale sempre.
+   */
   oneLinePerCard: boolean;
 }
 

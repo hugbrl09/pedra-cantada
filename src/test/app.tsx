@@ -52,11 +52,12 @@ export async function fillCard(...labels: string[]) {
 
 export const openApp = () => render(<App />);
 
-export async function startMatch(options: { globe90?: boolean; oneLine?: boolean } = {}) {
+export async function startMatch(options: { globe90?: boolean; oneLine?: boolean; room?: boolean } = {}) {
   openApp();
   await tap('Nova partida');
   if (options.globe90) await tap('1 a 90');
   if (options.oneLine) await tap('Uma só');
+  if (!options.room) await tap('Sem sala');
   await tap('Começar');
 }
 
