@@ -46,8 +46,10 @@ O que vem pela frente está no [roadmap](ROADMAP.md).
 
 O servidor fica em `servidor/` e roda na Cloudflare, no plano grátis. O GitHub Pages não o
 publica: depois de mudar algo ali, rode `npx wrangler login` (uma vez) e `npm run sala:publicar`.
-O endereço dele vai em `.env.production`, em `VITE_ROOM_SERVER`; sem isso, o app esconde as
-salas. Se o app mudar de endereço, atualize `ORIGINS` em `servidor/wrangler.jsonc`.
+O endereço dele fica em `VITE_ROOM_SERVER`, um segredo do GitHub Actions; sem isso, o app
+esconde as salas. No computador, use arquivos `.env.development` (`http://localhost:8787`) e
+`.env.production`, que não vão para o repositório. Se o app mudar de endereço, atualize
+`ORIGINS` em `servidor/wrangler.jsonc`.
 
 ## Rodar
 
