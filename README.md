@@ -37,6 +37,8 @@ O que vem pela frente está no [roadmap](ROADMAP.md).
 ## Sala ao vivo
 
 - A sala abre junto com a partida, se quem marca quiser, e já mostra o QR code.
+- Dá para entrar pela câmera do celular, pelo leitor de QR code do app ou digitando o código. A
+  leitura acontece no aparelho, e nenhuma imagem é enviada.
 - Só o celular que abriu a sala marca. Quem entra vê cada bola em tela cheia, as anteriores, o
   painel e o aviso de "Bateu!".
 - A sala vale para várias partidas seguidas e se apaga depois de 12 horas sem bola marcada.

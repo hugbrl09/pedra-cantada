@@ -16,7 +16,8 @@ Tamanho: **P** é um ajuste, **M** é uma função nova, **G** muda como o app f
 - **Regras por partida:** se a diagonal vale e se a cartela ganha uma linha só ou uma de cada
 - **Registro com um toque:** nome e número da cartela ficam para depois
 - **Bola em tela cheia:** cada número aparece grande antes de voltar o painel
-- **Sala ao vivo:** todos acompanham no celular ou na TV, por código ou QR code
+- **Sala ao vivo:** todos acompanham no celular ou na TV, por código ou QR code, com
+  leitor dentro do app
 
 ## Próximo
 

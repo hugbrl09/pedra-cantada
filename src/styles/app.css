@@ -1438,6 +1438,77 @@ input[aria-invalid='true'] {
   height: calc(100% - 2px);
 }
 
+/* Leitor de QR code: a câmera ocupa a tela e o resto escurece em volta da mira. */
+.dialog-camera {
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  padding: calc(20px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  background: var(--ink);
+  color: var(--on-dark);
+  text-align: center;
+}
+
+.dialog-camera[open] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.dialog-camera::after {
+  content: none;
+}
+
+.dialog-camera video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.dialog-camera > :not(video) {
+  position: relative;
+  z-index: 1;
+}
+
+.dialog-camera h2 {
+  margin: 0;
+}
+
+.dialog-camera p {
+  max-width: 24em;
+  padding: 10px 16px;
+  border-radius: var(--radius);
+  background: var(--ink);
+  font-weight: 700;
+}
+
+.camera-frame {
+  flex: none;
+  width: min(68vw, 46dvh);
+  aspect-ratio: 1;
+  border: 4px solid var(--on-dark);
+  border-radius: 24px;
+  box-shadow: 0 0 0 200vmax rgb(13 28 43 / 0.6);
+}
+
+.dialog-camera > .camera-frame {
+  z-index: 0;
+}
+
+.dialog-camera .button {
+  max-width: 420px;
+  border-color: var(--on-dark);
+  background: var(--ink);
+}
+
 /* "Bateu!" na tela de quem assiste. */
 .dialog-bateu {
   width: min(560px, calc(100vw - 32px));
@@ -1532,6 +1603,21 @@ input[aria-invalid='true'] {
   .dialog-alerta h2 {
     margin: 4px 0 12px;
     font-size: 2rem;
+  }
+
+  .dialog-camera {
+    gap: 8px;
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+
+  .dialog-camera p {
+    max-width: none;
+    padding: 6px 14px;
+  }
+
+  .camera-frame {
+    width: 44dvh;
   }
 }
 

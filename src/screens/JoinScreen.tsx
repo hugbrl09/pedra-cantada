@@ -1,11 +1,14 @@
 import { useId, useState } from 'react';
+import { hasCamera } from '../app/camera';
 import { go, replaceWith, roomHash } from '../app/route';
+import { QrScanner } from '../components/QrScanner';
 import { formatRoomCode, parseRoomCode } from '../domain/room';
 
 export function JoinScreen() {
   const id = useId();
   const [text, setText] = useState('');
   const [tried, setTried] = useState(false);
+  const [scanning, setScanning] = useState(false);
   const code = parseRoomCode(text);
   const digits = text.replace(/\D/g, '').slice(0, 6);
 
@@ -33,7 +36,6 @@ export function JoinScreen() {
             className="join-code"
             inputMode="numeric"
             autoComplete="off"
-            autoFocus
             placeholder="000 000"
             value={digits.length > 3 ? formatRoomCode(digits) : digits}
             aria-invalid={tried && !code}
@@ -47,10 +49,19 @@ export function JoinScreen() {
         <button type="submit" className="button button-primary button-large">
           Entrar
         </button>
-        <p className="hint">
-          Tem um QR code? Aponte a câmera do celular para ele, fora do app, e a sala abre sozinha.
-        </p>
+        {hasCamera() ? (
+          <button type="button" className="button button-large" onClick={() => setScanning(true)}>
+            Ler QR code
+          </button>
+        ) : (
+          <p className="hint">
+            Tem um QR code? Aponte a câmera do celular para ele, fora do app, e a sala abre sozinha.
+          </p>
+        )}
       </form>
+      {scanning && (
+        <QrScanner onCode={(code) => replaceWith(roomHash(code))} onClose={() => setScanning(false)} />
+      )}
     </main>
   );
 }

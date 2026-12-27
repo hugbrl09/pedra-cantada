@@ -41,6 +41,12 @@ export const roomHash = (code: string): string => `#/sala/${code}`;
 export const roomLink = (code: string): string =>
   `${window.location.origin}${window.location.pathname}${roomHash(code)}`;
 
+/** O código dentro do QR code de uma sala, ou null se ele é de outra coisa. */
+export function roomCodeFromLink(text: string): string | null {
+  const found = /#\/sala\/(\d{6})$/.exec(text.trim());
+  return found ? parseRoomCode(found[1]!) : null;
+}
+
 export function go(hash: string): void {
   window.location.hash = hash;
 }
