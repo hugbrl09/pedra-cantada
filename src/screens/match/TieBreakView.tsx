@@ -4,7 +4,7 @@ import { Dialog } from '../../components/Dialog';
 import { ballLabel, callOrder, isInGlobe } from '../../domain/match';
 import { ballsAfterTieBreak, saveTieBreak, tieBreakResult } from '../../domain/tieBreak';
 import type { Match, TieBreakEntry } from '../../domain/types';
-import { findTies } from '../../domain/wins';
+import { findTies, winnerName } from '../../domain/wins';
 import type { TabProps } from '../MatchScreen';
 
 interface Row {
@@ -14,7 +14,7 @@ interface Row {
 
 function initialRows(match: Match): Row[] {
   const tie = findTies(match).at(-1);
-  const names = tie?.wins.map((win) => win.playerName || `Cartela ${win.cardId}`) ?? ['', ''];
+  const names = tie?.wins.map((win) => win.playerName || (win.cardId && winnerName(win))) ?? ['', ''];
   return names.map((name) => ({ name, text: '' }));
 }
 

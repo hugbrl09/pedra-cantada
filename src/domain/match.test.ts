@@ -69,7 +69,7 @@ describe('desmarcar', () => {
       card: PHOTO_CARD, line: { pattern: 'vertical', index: 0 },
     });
     if (!won.ok) throw new Error(won.reason);
-    expect(uncallNumber(won.match, 12)).toEqual({ status: 'em-uso', cardId: '001' });
+    expect(uncallNumber(won.match, 12)).toMatchObject({ status: 'em-uso', win: { cardId: '001' } });
     expect(uncallNumber(won.match, 60).status).toBe('desmarcada');
     expect(uncallNumber(won.match, 61).status).toBe('recusada');
   });

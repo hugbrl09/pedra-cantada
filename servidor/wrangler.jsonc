@@ -1,0 +1,24 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "pedra-cantada-sala",
+  "main": "index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "send_metrics": false,
+  "vars": {
+    // Endereços do app que podem usar as salas, separados por vírgula.
+    "ORIGINS": "https://hugbrl09.github.io",
+    // Horas sem nenhuma bola marcada até a sala se apagar.
+    "IDLE_HOURS": "12"
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "ROOMS", "class_name": "Room" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
+  // Por minuto e por rede. Entrar é folgado: a festa inteira usa o mesmo Wi-Fi.
+  "ratelimits": [
+    { "name": "CREATE_LIMIT", "namespace_id": "7501", "simple": { "limit": 10, "period": 60 } },
+    { "name": "JOIN_LIMIT", "namespace_id": "7502", "simple": { "limit": 600, "period": 60 } }
+  ]
+}

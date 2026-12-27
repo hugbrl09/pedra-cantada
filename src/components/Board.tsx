@@ -12,19 +12,28 @@ const SPOKEN: Record<CellMark, string> = {
 interface BoardProps {
   globeSize: GlobeSize;
   markOf: (number: number) => CellMark;
-  onTap: (number: number) => void;
+  /** Sem isto, o painel é só para olhar. */
+  onTap?: (number: number) => void;
 }
 
 /** Painel nas colunas B-I-N-G-O, na mesma ordem da cartela. */
 export function Board({ globeSize, markOf, onTap }: BoardProps) {
   const cell = (number: number) => {
     const mark = markOf(number);
+    const label = `${ballLabel(number)}, ${SPOKEN[mark]}`;
+    if (!onTap) {
+      return (
+        <div key={number} role="img" className={`cell cell-${mark}`} aria-label={label}>
+          <span className="ink">{number}</span>
+        </div>
+      );
+    }
     return (
       <button
         key={number}
         type="button"
         className={`cell cell-${mark}`}
-        aria-label={`${ballLabel(number)}, ${SPOKEN[mark]}`}
+        aria-label={label}
         onClick={() => onTap(number)}
       >
         <span className="ink">{number}</span>

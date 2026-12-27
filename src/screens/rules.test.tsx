@@ -9,7 +9,7 @@ const wins = () => store.getSnapshot().matches[0]!.wins.map((win) => win.pattern
 
 async function winWith(pattern: string, ...labels: string[]) {
   await tap('Conferir');
-  await user.type(screen.getByLabelText('Número da cartela'), '001');
+  await user.type(screen.getByLabelText(/Número da cartela/), '001');
   await tap(pattern);
   await fillCard(...labels);
 }
@@ -19,11 +19,9 @@ describe('regras da partida', () => {
     openCheck(matchWith([1, 2, 3, 4, 5, 16, 31, 46, 61]));
     await winWith('Vertical', 'B 1', 'B 2', 'B 3', 'B 4', 'B 5');
     await tap('Registrar');
-    await tapInDialog('Registrar');
     await winWith('Horizontal', 'B 1', 'I 16', 'N 31', 'G 46', 'O 61');
     expect(verdict()).toContain('Bateu!');
     await tap('Registrar');
-    await tapInDialog('Registrar');
     expect(wins()).toEqual(['vertical', 'horizontal']);
   });
 
@@ -31,7 +29,6 @@ describe('regras da partida', () => {
     openCheck(matchWith([1, 2, 3, 4, 5]));
     await winWith('Vertical', 'B 1', 'B 2', 'B 3', 'B 4', 'B 5');
     await tap('Registrar');
-    await tapInDialog('Registrar');
     await winWith('Vertical', 'B 1', 'B 2', 'B 3', 'B 4', 'B 5');
     expect(verdict()).toContain('já ganhou com esta linha');
     expect(hasButton('Registrar')).toBe(false);
@@ -43,9 +40,8 @@ describe('regras da partida', () => {
     await callBalls('B 1', 'B 2', 'B 3', 'B 4', 'B 5');
     await winWith('Vertical', 'B 1', 'B 2', 'B 3', 'B 4', 'B 5');
     await tap('Registrar');
-    await tapInDialog('Registrar');
     await tap('Conferir');
-    await user.type(screen.getByLabelText('Número da cartela'), '001');
+    await user.type(screen.getByLabelText(/Número da cartela/), '001');
     expect(verdict()).toContain('Agora só vale cartela cheia');
     await tap('Mudar regra');
     await tapInDialog('Sem limite');
@@ -83,5 +79,34 @@ describe('regras da partida', () => {
     const [next, first] = store.getSnapshot().matches;
     expect(next!.id).not.toBe(first!.id);
     expect(next).toMatchObject({ allowDiagonal: false, oneLinePerCard: true, globeSize: 75 });
+  });
+
+  it('registra com um toque, sem número, e o nome entra depois', async () => {
+    openCheck(matchWith([1, 2, 3, 4, 5]));
+    await tap('Vertical');
+    await fillCard('B 1', 'B 2', 'B 3', 'B 4', 'B 5');
+    await tap('Registrar');
+    expect(wins()).toEqual(['vertical']);
+    await tap('Cartela sem númeroVertical, na 5ª bola');
+    await user.type(screen.getByLabelText('Nome'), 'Tia Ana');
+    await tapInDialog('Salvar');
+    expect(document.querySelector('.list')!.textContent).toContain('Tia Ana');
+
+    // Sem número, os números da linha evitam registrar duas vezes.
+    await tap('Conferir');
+    await tap('Vertical');
+    await fillCard('B 1', 'B 2', 'B 3', 'B 4', 'B 5');
+    expect(verdict()).toContain('Esta linha já foi registrada, na 5ª bola');
+  });
+
+  it('com uma linha só, pede o número da cartela antes de registrar', async () => {
+    openCheck(matchWith([1, 2, 3, 4, 5], { oneLinePerCard: true }));
+    await tap('Vertical');
+    await fillCard('B 1', 'B 2', 'B 3', 'B 4', 'B 5');
+    await tap('Registrar');
+    expect(wins()).toEqual([]);
+    await user.type(document.querySelector('dialog input')!, '001');
+    await tapInDialog('Registrar');
+    expect(store.getSnapshot().matches[0]!.wins[0]!.cardId).toBe('001');
   });
 });

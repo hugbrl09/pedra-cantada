@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { store } from '../app/store';
-import { callBalls, fillCard, startMatch, tap, user } from '../test/app';
+import { callBalls, fillCard, startMatch, tap, tapInDialog, user } from '../test/app';
 
 const verdict = () => screen.getByRole('status').textContent;
 const pickerNumbers = () =>
@@ -37,10 +37,9 @@ describe('conferir e registrar', () => {
     await fillCard('B 5');
     expect(verdict()).toContain('Bateu!Fechou na 5ª bola, B 5. Depois dela já saíram mais 3.');
     await tap('Registrar');
-    const dialog = screen.getByRole('dialog', { name: 'Registrar vitória' });
-    expect(dialog.textContent).toContain('Vertical, coluna B.');
-    await user.type(within(dialog).getByLabelText('Nome (opcional)'), 'Tia Ana');
-    await user.click(within(dialog).getByRole('button', { name: 'Registrar' }));
+    await tap('Cartela 001Vertical, na 5ª bola');
+    await user.type(screen.getByLabelText('Nome'), 'Tia Ana');
+    await tapInDialog('Salvar');
     expect(screen.getByText('Tia Ana (001)')).toBeTruthy();
     expect(store.getSnapshot().matches[0]!.wins[0]!.numbers).toEqual([1, 2, 3, 4, 5]);
 

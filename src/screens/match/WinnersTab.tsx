@@ -4,15 +4,15 @@ import { Confirm } from '../../components/Dialog';
 import { ballLabel, finishMatch, reopenMatch } from '../../domain/match';
 import { tieBreakResult } from '../../domain/tieBreak';
 import type { Win } from '../../domain/types';
-import { closedAtBall, findTies, PATTERN_LABEL, removeWin } from '../../domain/wins';
+import { closedAtBall, findTies, PATTERN_LABEL, removeWin, winnerName } from '../../domain/wins';
 import { store, useStore } from '../../app/store';
 import type { TabProps } from '../MatchScreen';
+import { EditWinDialog } from './EditWinDialog';
 import { RulesDialog } from './RulesDialog';
-
-const nameOf = (win: Win) => (win.playerName ? `${win.playerName} (${win.cardId})` : `Cartela ${win.cardId}`);
 
 export function WinnersTab({ match, update, show }: TabProps) {
   const { matches } = useStore();
+  const [editing, setEditing] = useState<Win | null>(null);
   const [removing, setRemoving] = useState<Win | null>(null);
   const [ending, setEnding] = useState(false);
   const [changingRules, setChangingRules] = useState(false);
@@ -35,12 +35,12 @@ export function WinnersTab({ match, update, show }: TabProps) {
         <ul className="list">
           {match.wins.map((win) => (
             <li key={win.id} className="list-row">
-              <div className="list-main">
-                <strong>{nameOf(win)}</strong>
+              <button type="button" className="list-main" onClick={() => setEditing(win)}>
+                <strong>{winnerName(win)}</strong>
                 <span>
                   {PATTERN_LABEL[win.pattern]}, na {closedAtBall(match, win)}ª bola
                 </span>
-              </div>
+              </button>
               {!finished && (
                 <button type="button" className="link-danger" onClick={() => setRemoving(win)}>
                   Remover
@@ -50,6 +50,9 @@ export function WinnersTab({ match, update, show }: TabProps) {
           ))}
         </ul>
       )}
+      {match.wins.length > 0 && (
+        <p className="hint">Toque num ganhador para pôr o nome ou o número da cartela.</p>
+      )}
 
       {ties.map((tie) => (
         <section key={`${tie.kind}-${tie.ball}`} className="notice">
@@ -57,7 +60,7 @@ export function WinnersTab({ match, update, show }: TabProps) {
             <strong>
               Empate na {tie.kind === 'cheia' ? 'cartela cheia' : 'linha'}, {tie.ball}ª bola:
             </strong>{' '}
-            {tie.wins.map(nameOf).join(', ')}.
+            {tie.wins.map(winnerName).join(', ')}.
           </p>
           {!finished && (
             <div className="row">
@@ -120,13 +123,16 @@ export function WinnersTab({ match, update, show }: TabProps) {
         <p className="hint">Reabrir esta encerra a partida que está em andamento.</p>
       )}
 
+      {editing && (
+        <EditWinDialog match={match} update={update} win={editing} onClose={() => setEditing(null)} />
+      )}
       {changingRules && (
         <RulesDialog match={match} update={update} onClose={() => setChangingRules(false)} />
       )}
       {removing && (
         <Confirm
           title="Remover esta vitória?"
-          text={`${nameOf(removing)}, ${PATTERN_LABEL[removing.pattern].toLowerCase()}. A cartela pode ganhar com ela de novo. As bolas chamadas não mudam.`}
+          text={`${winnerName(removing)}, ${PATTERN_LABEL[removing.pattern].toLowerCase()}. A cartela pode ganhar com ela de novo. As bolas chamadas não mudam.`}
           confirmLabel="Remover vitória"
           onClose={() => setRemoving(null)}
           onConfirm={() => {

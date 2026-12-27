@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
 import { createId } from '../../app/createId';
 import { vibrate } from '../../app/device';
+import { useHostRoom } from '../../app/room/hostRoom';
 import { CardGrid } from '../../components/CardGrid';
 import { Dialog } from '../../components/Dialog';
 import { Choice } from '../../components/Fields';
@@ -23,6 +24,7 @@ import {
   allowedPatterns,
   cardBlock,
   checkLine,
+  needsCardId,
   PATTERN_LABEL,
   registerWin,
   type CheckResult,
@@ -80,6 +82,7 @@ export function CheckTab({ match, update, show, draft, setDraft }: CheckTabProps
   const [registering, setRegistering] = useState(false);
   const [playerName, setPlayerName] = useState('');
   const [changingRules, setChangingRules] = useState(false);
+  const roomOpen = useHostRoom().code !== null;
   const finished = match.finishedAt !== null;
 
   const { card, line, activeCell } = draft;
@@ -119,12 +122,12 @@ export function CheckTab({ match, update, show, draft, setDraft }: CheckTabProps
     change({ card: next, activeCell: called ? nextEmptyCell(next, line, activeCell) : null });
   };
 
-  const register = () => {
+  const register = (name = '') => {
     const outcome = registerWin(match, {
       ...draft,
       id: createId(),
       now: Date.now(),
-      playerName,
+      playerName: name,
     });
     if (!outcome.ok) return;
     update((current) => ({ ...current, wins: [...current.wins, outcome.win] }));
@@ -136,7 +139,9 @@ export function CheckTab({ match, update, show, draft, setDraft }: CheckTabProps
     <>
       <div className="check-setup">
         <div className="field">
-          <label htmlFor={cardFieldId}>Número da cartela</label>
+          <label htmlFor={cardFieldId}>
+            Número da cartela{!match.oneLinePerCard && <small> (opcional)</small>}
+          </label>
           <input
             id={cardFieldId}
             autoComplete="off"
@@ -229,11 +234,12 @@ export function CheckTab({ match, update, show, draft, setDraft }: CheckTabProps
                   type="button"
                   className="button button-small button-primary"
                   onClick={() => {
+                    if (!needsCardId(match, draft.cardId)) return register();
                     setPlayerName('');
                     setRegistering(true);
                   }}
                 >
-                  Registrar
+                  {roomOpen ? 'Avisar a todos' : 'Registrar'}
                 </button>
               )}
             </div>
@@ -250,7 +256,7 @@ export function CheckTab({ match, update, show, draft, setDraft }: CheckTabProps
           <form
             onSubmit={(event) => {
               event.preventDefault();
-              register();
+              register(playerName);
             }}
           >
             <p>

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { matchWith, numbersOn, OTHER_CARD, PHOTO_CARD } from '../test/helpers';
 import { cellsOf, EMPTY_CARD, placeNumber, type Card, type CardLine } from './card';
 import type { Match, Pattern } from './types';
-import { cardKey, checkLine, findTies, registerWin, removeWin } from './wins';
+import { cardKey, checkLine, editWin, findTies, registerWin, removeWin, winnerName } from './wins';
 
 const line = (pattern: Pattern, index = 0): CardLine => ({ pattern, index });
 const ALL_LINES: CardLine[] = [
@@ -133,6 +133,40 @@ describe('regra por cartela', () => {
     expect(cardKey('10')).not.toBe(cardKey('1'));
     expect(cardKey('100')).not.toBe(cardKey('1'));
     expect(cardKey('0')).toBe('0');
+  });
+});
+
+describe('vitória sem número de cartela', () => {
+  const calls = [...numbersOn(PHOTO_CARD), ...numbersOn(OTHER_CARD)];
+
+  it('entra sem limite, não repete a mesma linha e aceita o número depois', () => {
+    let match = win(matchWith(calls), '', PHOTO_CARD, line('vertical'));
+    expect(winnerName(match.wins[0]!)).toBe('Cartela sem número');
+    expect(() => win(match, '001', PHOTO_CARD, line('vertical'))).toThrow('Esta linha já foi registrada');
+    match = win(match, '001', PHOTO_CARD, line('horizontal'));
+    const edited = editWin(match, match.wins[0]!.id, { cardId: ' 001 ', playerName: ' Ana ' });
+    if (!edited.ok) throw new Error(edited.reason);
+    expect(winnerName(edited.win)).toBe('Ana (001)');
+    expect(edited.match.wins).toHaveLength(2);
+  });
+
+  it('com o limite de uma linha, o número é obrigatório, também na correção', () => {
+    const match = win(matchWith(calls, { oneLinePerCard: true }), '001', PHOTO_CARD, line('vertical'));
+    const both = win(match, '002', OTHER_CARD, line('vertical'));
+    expect(editWin(both, both.wins[1]!.id, { cardId: '', playerName: '' })).toMatchObject({ ok: false });
+    expect(editWin(both, '002-vertical', { cardId: '1', playerName: '' })).toMatchObject({
+      ok: false, reason: expect.stringContaining('só vale cartela cheia') as string,
+    });
+    expect(editWin(both, '002-vertical', { cardId: '2', playerName: 'Zé' })).toMatchObject({ ok: true });
+  });
+
+  it('duas sem número na mesma bola contam como empate', () => {
+    // O B 1 fecha a coluna da 001 e a linha 1 da outra.
+    const second = OTHER_CARD.map((number, cell) => (cell === 0 ? 1 : number));
+    let match = matchWith([10, 2, 12, 6, 18, 31, 49, 61, 1]);
+    match = win(match, '', PHOTO_CARD, line('vertical'));
+    match = win(match, '', second, line('horizontal'));
+    expect(findTies(match)).toHaveLength(1);
   });
 });
 

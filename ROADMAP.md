@@ -14,6 +14,8 @@ Tamanho: **P** é um ajuste, **M** é uma função nova, **G** muda como o app f
 - **Instalação** pelo navegador e uso sem internet
 - **Visual** de cartela de papel com carimbo, em colunas B-I-N-G-O
 - **Regras por partida:** se a diagonal vale e quantas linhas cada cartela pode ganhar
+- **Registro com um toque:** nome e número da cartela ficam para depois
+- **Sala ao vivo:** todos acompanham no celular ou na TV, por código ou QR code
 
 ## Próximo
 
@@ -28,10 +30,10 @@ Tamanho: **P** é um ajuste, **M** é uma função nova, **G** muda como o app f
 | O quê | Por quê | Tamanho |
 |---|---|---|
 | Resumo da noite | Juntar as partidas do dia, com ganhadores e prêmios, para mandar no grupo | M |
-| Modo TV | Última bola e painel grandes, para todos verem, ligando o aparelho na TV | M |
+| Passar o controle da sala | Se a bateria de quem marca acabar, outro celular continua a partida | M |
+| Minha cartela | Quem acompanha a sala copia a própria cartela e vê o que já saiu nela | M |
 | Outros jeitos de ganhar | Quatro cantos, por exemplo, se um dia valer | M |
 | Voz cantando os números | Ajuda quando não há alguém na frente falando | M |
-| Consulta para jogadores | Quem se distraiu vê no próprio celular se o número já saiu. Precisa de internet e de um servidor | G |
 
 ## Talvez
 

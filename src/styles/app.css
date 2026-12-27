@@ -495,17 +495,125 @@ input[aria-invalid='true'] {
   padding: 0 14px;
 }
 
-.match-bar p {
+.match-bar > p {
   text-align: right;
 }
 
-.match-bar strong {
+.match-bar > p strong {
   font-size: 1.25rem;
 }
 
 .ended {
   display: block;
   font-size: 0.875rem;
+}
+
+/* Sala ------------------------------------------------------------------- */
+
+.room-chip {
+  min-height: 40px;
+  margin: 4px 0;
+  padding: 4px 12px;
+  border: 1.5px solid var(--ink);
+  border-radius: 24px;
+  background: none;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.room-chip-on {
+  background: var(--ink);
+  color: var(--on-dark);
+}
+
+.room-chip-down {
+  border-color: var(--bad);
+  background: var(--bad);
+  color: var(--on-dark);
+}
+
+.invite {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+/* Fora da textura, para a câmera ler sem ruído. */
+.qr {
+  position: relative;
+  z-index: 4;
+  width: min(260px, 100%, 42dvh);
+  height: auto;
+}
+
+.dialog .room-code {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 2.75rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.1;
+}
+
+.dialog .invite .hint {
+  margin: 0;
+  text-align: center;
+}
+
+.invite-actions {
+  flex-wrap: wrap;
+}
+
+.invite-actions .button {
+  flex: 1 1 0;
+  padding: 10px 12px;
+}
+
+.invite-actions .link-danger {
+  flex: 1 0 100%;
+  order: 1;
+  text-align: center;
+}
+
+.join {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.join .join-code {
+  min-height: 76px;
+  font-family: var(--serif);
+  font-size: 2.5rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.room-name {
+  font-weight: 700;
+}
+
+.room-down,
+.room-finished {
+  margin: 0 12px 8px;
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  background: var(--bad);
+  color: var(--on-dark);
+  font-weight: 700;
+}
+
+.room-finished {
+  background: var(--ink);
+}
+
+@media (max-width: 430px) {
+  .bar-unit {
+    display: none;
+  }
 }
 
 .match-main {
@@ -641,6 +749,29 @@ input[aria-invalid='true'] {
   font-family: var(--serif);
   font-size: 1.1875rem;
   font-weight: 700;
+}
+
+/* Quem assiste não toca nos números: a última bola cresce e as casas encolhem
+   até o painel inteiro caber na tela. */
+.room {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.room .last-top {
+  justify-content: center;
+}
+
+.room .last-ball {
+  margin: 0.12em 0 0.1em;
+  font-size: clamp(6rem, 17dvh, 9rem);
+}
+
+.room .previous {
+  justify-content: center;
+}
+
+.room .previous-title {
+  margin-right: 6px;
 }
 
 .board {
@@ -1186,6 +1317,53 @@ input[aria-invalid='true'] {
   font-size: 1.25rem;
 }
 
+.room .board {
+  --cell: clamp(
+    21px,
+    calc((100dvh - 21dvh - 200px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) / 15),
+    50px
+  );
+}
+
+.room .cell {
+  font-size: min(1.125rem, calc(var(--cell, 42px) * 0.74));
+  line-height: 1;
+}
+
+.room .cell .ink {
+  height: calc(100% - 2px);
+}
+
+/* "Bateu!" na tela de quem assiste. */
+.dialog-bateu {
+  width: min(560px, calc(100vw - 32px));
+  border-color: var(--good);
+  text-align: center;
+}
+
+.dialog-bateu h2 {
+  margin: 14px auto 22px;
+  padding: 14px 24px;
+  width: fit-content;
+  border: 7px solid var(--good);
+  border-radius: 12px;
+  color: var(--good);
+  font-family: var(--sans);
+  font-size: clamp(3rem, 15vw, 5rem);
+  font-weight: 800;
+  line-height: 1;
+  text-transform: uppercase;
+  transform: rotate(-6deg);
+  animation: carimbar 180ms ease-out;
+}
+
+.dialog-bateu .announced {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
 /* Tela larga -------------------------------------------------------------- */
 
 @media (min-width: 720px) {
@@ -1297,6 +1475,77 @@ input[aria-invalid='true'] {
   }
 }
 
+/* Na TV e no notebook, a sala usa a tela inteira. */
+@media (min-width: 720px) and (orientation: landscape) {
+  .room {
+    max-width: none;
+  }
+
+  .room .panel {
+    grid-template-columns: minmax(250px, 38%) minmax(0, 1fr);
+  }
+
+  .room .last {
+    align-items: center;
+    padding-top: 6dvh;
+  }
+
+  .room .last-top {
+    align-items: center;
+  }
+
+  .room .last-ball {
+    font-size: clamp(5rem, min(15vw, 38dvh), 22rem);
+  }
+
+  .room .match-bar {
+    font-size: clamp(1rem, 1.5vw, 2rem);
+  }
+
+  .room .match-bar > p strong {
+    font-size: 1.2em;
+  }
+
+  .room .previous {
+    justify-content: center;
+    width: 100%;
+    gap: clamp(6px, 0.6vw, 12px);
+  }
+
+  .room .previous-title {
+    margin: 0;
+    font-size: clamp(0.9375rem, 1.4vw, 1.75rem);
+    text-align: center;
+  }
+
+  .room .previous li:not(.previous-title) {
+    flex-basis: clamp(40px, 5.4vw, 104px);
+    height: clamp(40px, 5vw, 96px);
+    font-size: clamp(1.1875rem, 2.5vw, 3rem);
+  }
+
+  .room .board {
+    --cell: clamp(18px, calc((100dvh - 110px) / 15), 90px);
+  }
+
+  .room .board .cell {
+    font-size: clamp(0.8125rem, calc(var(--cell) * 0.56), 2.5rem);
+  }
+
+  .room .dialog-bateu {
+    width: min(92vw, max(420px, 52vw));
+    padding: clamp(18px, 2.4vw, 44px);
+  }
+
+  .room .dialog-bateu h2 {
+    font-size: clamp(3rem, 9vw, 11rem);
+  }
+
+  .room .dialog-bateu .announced {
+    font-size: clamp(1.5rem, 3.2vw, 4rem);
+  }
+}
+
 /* Celular deitado: vai rolar de qualquer jeito, então as casas ficam folgadas. */
 @media (min-width: 720px) and (max-height: 480px) {
   .last,
@@ -1304,11 +1553,11 @@ input[aria-invalid='true'] {
     gap: 10px;
   }
 
-  .last-ball {
+  .match:not(.room) .last-ball {
     font-size: 4.25rem;
   }
 
-  .board {
+  .match:not(.room) .board {
     --cell: 40px;
   }
 }

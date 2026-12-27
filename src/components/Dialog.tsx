@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, type ReactNode } from 'react';
 
 interface DialogProps {
   title: string;
-  tone?: 'normal' | 'alerta';
+  tone?: 'normal' | 'alerta' | 'bateu';
   onClose: () => void;
   children: ReactNode;
 }

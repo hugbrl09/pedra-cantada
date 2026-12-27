@@ -4,18 +4,19 @@ import { formatTime } from '../../app/format';
 import { BigBall } from '../../components/BigBall';
 import { Board, type CellMark } from '../../components/Board';
 import { Dialog } from '../../components/Dialog';
+import { LastBalls } from '../../components/LastBalls';
 import { ballLabel, callNumber, callOrder, expandGlobe, uncallNumber } from '../../domain/match';
+import { winnerName } from '../../domain/wins';
 import type { TabProps } from '../MatchScreen';
 
 type Alert =
   | { kind: 'repetida'; number: number; order: number; at: number }
-  | { kind: 'em-uso'; number: number; cardId: string };
+  | { kind: 'em-uso'; number: number; winner: string };
 
 export function PanelTab({ match, update, show }: TabProps) {
   const [alert, setAlert] = useState<Alert | null>(null);
   const finished = match.finishedAt !== null;
   const last = match.calls.at(-1);
-  const previous = match.calls.slice(-6, -1).reverse();
 
   const tap = (number: number) => {
     const result = callNumber(match, number, Date.now());
@@ -41,7 +42,7 @@ export function PanelTab({ match, update, show }: TabProps) {
   const uncall = (number: number) => {
     const result = uncallNumber(match, number);
     if (result.status === 'em-uso') {
-      setAlert({ kind: 'em-uso', number, cardId: result.cardId });
+      setAlert({ kind: 'em-uso', number, winner: winnerName(result.win) });
       return;
     }
     update((current) => {
@@ -59,19 +60,11 @@ export function PanelTab({ match, update, show }: TabProps) {
   return (
     <>
       <div className="panel">
-        <section className="last" aria-label="Última bola">
-          <div className="last-top">
-            <div aria-live="polite">
-              {last ? (
-                // A chave refaz o elemento, e com ele a batida do carimbo.
-                <div key={last.number} className="last-ball">
-                  <BigBall number={last.number} />
-                </div>
-              ) : (
-                <p className="last-empty">Toque na bola que saiu</p>
-              )}
-            </div>
-            {last && !finished && (
+        <LastBalls
+          calls={match.calls.map((call) => call.number)}
+          empty="Toque na bola que saiu"
+          action={
+            last && !finished ? (
               <button
                 type="button"
                 className="button button-small"
@@ -80,21 +73,9 @@ export function PanelTab({ match, update, show }: TabProps) {
               >
                 Desfazer
               </button>
-            )}
-          </div>
-          {previous.length > 0 && (
-            <ol className="previous" aria-label="Bolas anteriores">
-              <li className="previous-title" aria-hidden="true">
-                Antes dela
-              </li>
-              {previous.map((call) => (
-                <li key={call.number} aria-label={ballLabel(call.number)}>
-                  {call.number}
-                </li>
-              ))}
-            </ol>
-          )}
-        </section>
+            ) : null
+          }
+        />
 
         <div>
           <Board globeSize={match.globeSize} markOf={markOf} onTap={tap} />
@@ -132,8 +113,7 @@ export function PanelTab({ match, update, show }: TabProps) {
       {alert?.kind === 'em-uso' && (
         <Dialog title={`${ballLabel(alert.number)} faz parte de uma vitória`} onClose={() => setAlert(null)}>
           <p>
-            A cartela {alert.cardId} ganhou usando esta bola. Para desmarcar, remova antes a vitória em
-            Ganhadores.
+            {alert.winner} ganhou usando esta bola. Para desmarcar, remova antes a vitória em Ganhadores.
           </p>
           <div className="dialog-actions">
             <button type="button" className="button" onClick={() => setAlert(null)}>

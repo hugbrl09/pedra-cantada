@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { parseRoomCode } from '../domain/room';
 
 export const TABS = ['painel', 'conferir', 'bolas', 'ganhadores', 'caixa'] as const;
 export type Tab = (typeof TABS)[number];
@@ -7,12 +8,19 @@ export type MatchView = Tab | 'desempate';
 export type Route =
   | { name: 'inicio' }
   | { name: 'nova' }
+  | { name: 'entrar' }
+  | { name: 'sala'; code: string }
   | { name: 'partida'; id: string; view: MatchView };
 
 /** Rotas no hash: funcionam em qualquer hospedagem estática e offline. */
 export function parseRoute(hash: string): Route {
   const [first, id, view] = hash.replace(/^#?\/?/, '').split('/');
   if (first === 'nova') return { name: 'nova' };
+  if (first === 'entrar') return { name: 'entrar' };
+  if (first === 'sala') {
+    const code = parseRoomCode(id ?? '');
+    return code ? { name: 'sala', code } : { name: 'entrar' };
+  }
   if (first === 'partida' && id) {
     const known = [...TABS, 'desempate'].find((item) => item === view);
     return {
@@ -26,6 +34,12 @@ export function parseRoute(hash: string): Route {
 
 export const matchHash = (id: string, view: MatchView = 'painel'): string =>
   `#/partida/${encodeURIComponent(id)}/${view}`;
+
+export const roomHash = (code: string): string => `#/sala/${code}`;
+
+/** O endereço que vai no QR code: a câmera do celular abre direto na sala. */
+export const roomLink = (code: string): string =>
+  `${window.location.origin}${window.location.pathname}${roomHash(code)}`;
 
 export function go(hash: string): void {
   window.location.hash = hash;

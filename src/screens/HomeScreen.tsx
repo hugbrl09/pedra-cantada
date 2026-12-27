@@ -1,12 +1,16 @@
 import { useEffect, useState } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { formatDay, formatTime, plural } from '../app/format';
-import { go, matchHash } from '../app/route';
+import { hasRooms } from '../app/room/connection';
+import { readLastRoom } from '../app/room/viewRoom';
+import { go, matchHash, roomHash } from '../app/route';
 import { store, useStore } from '../app/store';
 import { Confirm } from '../components/Dialog';
 import { InstallButton } from '../components/InstallButton';
 import { ballLabel } from '../domain/match';
+import { formatRoomCode } from '../domain/room';
 import type { Match } from '../domain/types';
+import { winnerName } from '../domain/wins';
 
 /** Verdadeiro quando o app inteiro já está guardado no aparelho. */
 function useOfflineReady(): boolean {
@@ -26,12 +30,13 @@ function useOfflineReady(): boolean {
 function winnersOf(match: Match): string {
   const full = match.wins.filter((win) => win.pattern === 'cheia');
   if (full.length === 0) return 'Sem cartela cheia registrada';
-  return `Cartela cheia: ${full.map((win) => win.playerName || win.cardId).join(', ')}`;
+  return `Cartela cheia: ${full.map((win) => win.playerName || winnerName(win)).join(', ')}`;
 }
 
 export function HomeScreen() {
   const { matches } = useStore();
   const offlineReady = useOfflineReady();
+  const [lastRoom] = useState(readLastRoom);
   const [deleting, setDeleting] = useState<Match | null>(null);
   const {
     needRefresh: [needRefresh],
@@ -81,6 +86,17 @@ export function HomeScreen() {
       >
         Nova partida
       </button>
+
+      {hasRooms && lastRoom && (
+        <button type="button" className="button button-large" onClick={() => go(roomHash(lastRoom))}>
+          Voltar para a sala {formatRoomCode(lastRoom)}
+        </button>
+      )}
+      {hasRooms && (
+        <button type="button" className="button button-large" onClick={() => go('#/entrar')}>
+          Entrar numa sala
+        </button>
+      )}
 
       <InstallButton />
 

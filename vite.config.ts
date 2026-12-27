@@ -52,12 +52,22 @@ export default defineConfig({
         },
       },
       {
+        // Roda o servidor das salas de verdade, no simulador da Cloudflare.
+        extends: true,
+        test: {
+          name: 'servidor',
+          environment: 'node',
+          include: ['servidor/**/*.test.ts'],
+        },
+      },
+      {
         extends: true,
         test: {
           name: 'telas',
           environment: 'jsdom',
           // Reaproveita o navegador simulado, ainda isolando cada arquivo.
           pool: 'vmThreads',
+          env: { VITE_ROOM_SERVER: 'http://sala.teste' },
           setupFiles: './src/test/setup.ts',
           include: ['src/**/*.test.{ts,tsx}'],
           exclude: ['src/domain/**'],

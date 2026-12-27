@@ -15,6 +15,8 @@ depois de aberto uma vez. As partidas ficam salvas só no próprio celular.
 - **Bolas:** lista o que deve estar na mesa e no globo, para achar bola perdida
 - **Ganhadores:** guarda quem bateu, aponta empates e desempata na pedra maior
 - **Caixa:** soma as cartelas vendidas e divide o prêmio
+- **Sala ao vivo:** quem marca abre uma sala, e os outros acompanham no celular ou na TV por
+  um código de 6 números ou QR code
 
 ## Regras do jogo
 
@@ -28,6 +30,20 @@ depois de aberto uma vez. As partidas ficam salvas só no próprio celular.
 
 O que vem pela frente está no [roadmap](ROADMAP.md).
 
+## Sala ao vivo
+
+- Só o celular que abriu a sala marca. Quem entra vê a última bola, as anteriores, o painel e o
+  aviso de "Bateu!".
+- A sala vale para várias partidas seguidas e se apaga depois de 12 horas sem bola marcada.
+- O jogo não depende dela: sem internet, quem marca continua, e a sala se atualiza na volta.
+- Só saem do celular os números chamados e o tipo de cada vitória. Nomes, cartelas e dinheiro
+  ficam nele.
+
+O servidor fica em `servidor/` e roda na Cloudflare, no plano grátis. O GitHub Pages não o
+publica: depois de mudar algo ali, rode `npx wrangler login` (uma vez) e `npm run sala:publicar`.
+O endereço dele vai em `.env.production`, em `VITE_ROOM_SERVER`; sem isso, o app esconde as
+salas. Se o app mudar de endereço, atualize `ORIGINS` em `servidor/wrangler.jsonc`.
+
 ## Rodar
 
 Precisa do Node 24.
@@ -35,6 +51,7 @@ Precisa do Node 24.
 ```bash
 npm install
 npm run dev           # no computador
+npm run sala          # servidor das salas, junto com o de cima
 npm run dev:celular   # para abrir no celular pela mesma rede Wi-Fi
 npm run check         # tipos, lint e testes
 npm run build         # gera o site em dist/
@@ -54,7 +71,8 @@ Quem já instalou vê o botão Atualizar na tela inicial do app.
 |---|---|
 | `src/domain` | Regras do bingo, sem depender de tela |
 | `src/storage` | Salvamento no celular |
-| `src/app` | Estado, rotas e recursos do aparelho |
+| `src/app` | Estado, rotas, conexão com a sala e recursos do aparelho |
+| `servidor` | Servidor das salas ao vivo |
 | `src/screens` | Telas |
 | `src/components` | Peças usadas em várias telas |
 | `src/styles/tokens.css` | Todas as cores e medidas |

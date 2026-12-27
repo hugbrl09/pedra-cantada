@@ -5,6 +5,7 @@ import {
   type Letter,
   type Match,
   type Rules,
+  type Win,
 } from './types';
 
 /** Maior número impresso nas cartelas 5x5 com FREE. */
@@ -89,7 +90,7 @@ export function callNumber(
 export type UncallResult =
   | { status: 'desmarcada'; match: Match }
   /** Alguma vitória registrada depende deste número. */
-  | { status: 'em-uso'; cardId: string }
+  | { status: 'em-uso'; win: Win }
   | { status: 'recusada' };
 
 export function uncallNumber(match: Match, number: number): UncallResult {
@@ -97,7 +98,7 @@ export function uncallNumber(match: Match, number: number): UncallResult {
     return { status: 'recusada' };
   }
   const win = match.wins.find((item) => item.numbers.includes(number));
-  if (win) return { status: 'em-uso', cardId: win.cardId };
+  if (win) return { status: 'em-uso', win };
   return {
     status: 'desmarcada',
     match: {
