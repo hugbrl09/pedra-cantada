@@ -109,8 +109,9 @@ describe('quem marca', () => {
     await tap('Nova partida');
     expect(text()).toContain('A sala 482 915 continua aberta');
     await tap('Começar');
-    // O convite só aparece quando a sala abre.
-    expect(document.querySelector('dialog')).toBeNull();
+    // O QR code volta em toda partida, mas a sala é a mesma.
+    expect(screen.getByLabelText('QR code da sala')).toBeTruthy();
+    await tapInDialog('Pronto');
     expect(create).toHaveBeenCalledOnce();
     expect(lastState()!).toMatchObject({ calls: [], finished: false });
     expect(lastState()!.matchId).not.toBe(first);

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { createId } from '../app/createId';
 import { hasRooms } from '../app/room/connection';
-import { openRoom, rememberWantsRoom, useHostRoom, wantsRoom } from '../app/room/hostRoom';
+import { openRoom, rememberWantsRoom, showInvite, useHostRoom, wantsRoom } from '../app/room/hostRoom';
 import { go, matchHash, replaceWith } from '../app/route';
 import { store, useStore } from '../app/store';
 import { Choice, CountField, MoneyField } from '../components/Fields';
@@ -36,7 +36,10 @@ export function NewMatchScreen() {
       cash: { cardPriceCents, cardsSold, reservedCents: 0 },
     });
     store.add(match);
-    if (hasRooms && !code) {
+    if (code) {
+      // A sala já estava aberta: o convite volta para quem chegou agora.
+      showInvite(true);
+    } else if (hasRooms) {
       rememberWantsRoom(withRoom);
       if (withRoom) void openRoom();
     }
@@ -94,7 +97,8 @@ export function NewMatchScreen() {
             </>
           ) : (
             <p className="hint">
-              A sala {formatRoomCode(code)} continua aberta. Quem está nela vê a partida nova sozinho.
+              A sala {formatRoomCode(code)} continua aberta, e quem está nela vê a partida nova sozinho. Ao
+              começar, o QR code aparece de novo para quem chegar agora.
             </p>
           )}
         </section>
