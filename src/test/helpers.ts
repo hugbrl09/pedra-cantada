@@ -4,13 +4,14 @@ import type { GlobeSize, Match } from '../domain/types';
 
 export function matchWith(
   numbers: number[],
-  options: { globeSize?: GlobeSize; allowDiagonal?: boolean } = {},
+  options: { globeSize?: GlobeSize; allowDiagonal?: boolean; oneLinePerCard?: boolean } = {},
 ): Match {
   let match = createMatch({
     id: 'm1',
     now: 1_000,
     globeSize: options.globeSize ?? 75,
     allowDiagonal: options.allowDiagonal ?? true,
+    oneLinePerCard: options.oneLinePerCard ?? false,
     cash: { cardPriceCents: 0, cardsSold: 0, reservedCents: 0 },
   });
   numbers.forEach((number, index) => {

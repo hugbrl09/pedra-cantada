@@ -44,12 +44,18 @@ export interface CashBox {
   reservedCents: number;
 }
 
-export interface Match {
+/** O que os organizadores decidem e pode mudar com a partida andando. */
+export interface Rules {
+  allowDiagonal: boolean;
+  /** A cartela que já ganhou numa linha só volta a ganhar com cartela cheia. */
+  oneLinePerCard: boolean;
+}
+
+export interface Match extends Rules {
   id: string;
   createdAt: number;
   finishedAt: number | null;
   globeSize: GlobeSize;
-  allowDiagonal: boolean;
   /** Em ordem de saída. */
   calls: Call[];
   wins: Win[];

@@ -69,9 +69,35 @@ describe('conferir a linha certa', () => {
 });
 
 describe('regra por cartela', () => {
-  const all = matchWith([...numbersOn(PHOTO_CARD), ...numbersOn(OTHER_CARD)]);
+  const calls = [...numbersOn(PHOTO_CARD), ...numbersOn(OTHER_CARD)];
+  const all = matchWith(calls, { oneLinePerCard: true });
+  const free = matchWith(calls);
 
-  it('depois de uma linha, a mesma cartela só ganha com cheia', () => {
+  // Relatado depois do jogo de 26/12: jogaram sem o limite e o app recusava.
+  it('sem limite, a mesma cartela ganha em todas as linhas e na cheia, uma vez em cada', () => {
+    const match = ALL_LINES.reduce((current, where) => win(current, '001', PHOTO_CARD, where), free);
+    expect(match.wins).toHaveLength(ALL_LINES.length);
+    for (const where of ALL_LINES) {
+      const again = register(match, '1', PHOTO_CARD, where);
+      expect(again.ok).toBe(false);
+      if (!again.ok) expect(again.reason).toContain(where.pattern === 'cheia' ? 'já ganhou com cartela cheia' : 'já ganhou com esta linha');
+    }
+  });
+
+  it('sem limite, uma linha esquecida ainda entra depois da cartela cheia', () => {
+    const match = win(free, '001', PHOTO_CARD, line('cheia'));
+    expect(win(match, '001', PHOTO_CARD, line('horizontal')).wins).toHaveLength(2);
+    expect(() => win({ ...match, oneLinePerCard: true }, '001', PHOTO_CARD, line('horizontal'))).toThrow('já ganhou com cartela cheia');
+  });
+
+  it('mudar a regra no meio vale para as próximas e mantém as registradas', () => {
+    const match = win(win(free, '001', PHOTO_CARD, line('vertical')), '001', PHOTO_CARD, line('horizontal'));
+    const strict = { ...match, oneLinePerCard: true };
+    expect(() => win(strict, '001', PHOTO_CARD, line('vertical', 2))).toThrow('só vale cartela cheia');
+    expect(win(strict, '001', PHOTO_CARD, line('cheia')).wins).toHaveLength(3);
+  });
+
+  it('com o limite, depois de uma linha a mesma cartela só ganha com cheia', () => {
     const match = win(all, '001', PHOTO_CARD, line('vertical'));
     for (const where of ALL_LINES.filter((item) => item.pattern !== 'cheia')) {
       const again = register(match, '1', PHOTO_CARD, where);
@@ -111,6 +137,17 @@ describe('regra por cartela', () => {
 });
 
 describe('empates', () => {
+  it('fechar duas linhas na mesma bola não é empate da cartela com ela mesma', () => {
+    // O B 10 fecha a coluna B e a linha 1 da 001.
+    const numbers = [2, 12, 6, 1, 24, 32, 47, 72, 10];
+    let match = matchWith([...numbers, 5]);
+    match = win(match, '001', PHOTO_CARD, line('vertical'));
+    match = win(match, '1', PHOTO_CARD, line('horizontal'));
+    expect(findTies(match)).toEqual([]);
+    match = win(match, '003', PHOTO_CARD, line('vertical'));
+    expect(findTies(match).map((tie) => tie.wins.map((item) => item.cardId))).toEqual([['001', '003']]);
+  });
+
   it('junta só vitórias do mesmo tipo na mesma bola', () => {
     // 001 fecha a coluna B e 002 fecha a linha 1, as duas com o B 1, na 9ª bola.
     const second = OTHER_CARD.map((number, cell) => (cell === 0 ? 1 : number));

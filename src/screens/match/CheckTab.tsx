@@ -28,6 +28,7 @@ import {
   type CheckResult,
 } from '../../domain/wins';
 import { EMPTY_DRAFT, type CheckDraft, type TabProps } from '../MatchScreen';
+import { RulesDialog } from './RulesDialog';
 
 interface CheckTabProps extends TabProps {
   draft: CheckDraft;
@@ -78,11 +79,12 @@ export function CheckTab({ match, update, show, draft, setDraft }: CheckTabProps
   const nameFieldId = useId();
   const [registering, setRegistering] = useState(false);
   const [playerName, setPlayerName] = useState('');
+  const [changingRules, setChangingRules] = useState(false);
   const finished = match.finishedAt !== null;
 
   const { card, line, activeCell } = draft;
   const result = checkLine(match, card, line);
-  const blocked = cardBlock(match, draft.cardId, line.pattern);
+  const blocked = cardBlock(match, draft.cardId, card, line);
   // O bloqueio manda no veredito: "Bateu!" aqui faria anunciar vitória inválida.
   const message = blocked
     ? { tone: 'errado', title: 'Não vale', text: blocked }
@@ -217,6 +219,11 @@ export function CheckTab({ match, update, show, draft, setDraft }: CheckTabProps
               <button type="button" className="button button-small" onClick={() => setDraft(EMPTY_DRAFT)}>
                 Limpar
               </button>
+              {blocked && match.oneLinePerCard && line.pattern !== 'cheia' && !finished && (
+                <button type="button" className="button button-small" onClick={() => setChangingRules(true)}>
+                  Mudar regra
+                </button>
+              )}
               {result.status === 'bateu' && !blocked && !finished && (
                 <button
                   type="button"
@@ -233,6 +240,10 @@ export function CheckTab({ match, update, show, draft, setDraft }: CheckTabProps
           </div>
         )}
       </div>
+
+      {changingRules && (
+        <RulesDialog match={match} update={update} onClose={() => setChangingRules(false)} />
+      )}
 
       {registering && (
         <Dialog title="Registrar vitória" onClose={() => setRegistering(false)}>

@@ -23,8 +23,8 @@ describe('conferir e registrar', () => {
     expect(screen.queryByRole('button', { name: 'Registrar' })).toBeNull();
   });
 
-  it('registra a coluna e bloqueia a mesma cartela em outra linha', async () => {
-    await startMatch();
+  it('com uma linha só, registra a coluna e bloqueia a mesma cartela em outra linha', async () => {
+    await startMatch({ oneLine: true });
     await callBalls('B 1', 'B 2', 'B 3', 'B 4', 'B 5', 'I 16', 'G 46', 'O 61');
     await tap('Conferir');
     await user.type(screen.getByLabelText('Número da cartela'), '001');

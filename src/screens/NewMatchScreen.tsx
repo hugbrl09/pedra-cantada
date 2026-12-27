@@ -3,14 +3,20 @@ import { createId } from '../app/createId';
 import { go, matchHash, replaceWith } from '../app/route';
 import { store, useStore } from '../app/store';
 import { Choice, CountField, MoneyField } from '../components/Fields';
+import { RulesFields } from '../components/RulesFields';
 import { createMatch, finishMatch } from '../domain/match';
-import type { GlobeSize } from '../domain/types';
+import type { GlobeSize, Rules } from '../domain/types';
 
 export function NewMatchScreen() {
   const { matches } = useStore();
   const active = matches.find((match) => match.finishedAt === null);
-  const [globeSize, setGlobeSize] = useState<GlobeSize>(75);
-  const [allowDiagonal, setAllowDiagonal] = useState(true);
+  // A última partida é o melhor palpite: na mesma noite as regras não mudam.
+  const previous = matches[0];
+  const [globeSize, setGlobeSize] = useState<GlobeSize>(previous?.globeSize ?? 75);
+  const [rules, setRules] = useState<Rules>({
+    allowDiagonal: previous?.allowDiagonal ?? true,
+    oneLinePerCard: previous?.oneLinePerCard ?? false,
+  });
   const [cardPriceCents, setCardPriceCents] = useState(0);
   const [cardsSold, setCardsSold] = useState(0);
 
@@ -21,7 +27,7 @@ export function NewMatchScreen() {
       id: createId(),
       now,
       globeSize,
-      allowDiagonal,
+      ...rules,
       cash: { cardPriceCents, cardsSold, reservedCents: 0 },
     });
     store.add(match);
@@ -55,22 +61,7 @@ export function NewMatchScreen() {
         </p>
       </section>
 
-      <section className="group">
-        <h2>A diagonal vale?</h2>
-        <Choice
-          label="A diagonal vale?"
-          value={allowDiagonal ? 'sim' : 'nao'}
-          options={[
-            { value: 'sim', label: 'Vale' },
-            { value: 'nao', label: 'Não vale' },
-          ]}
-          onChange={(value) => setAllowDiagonal(value === 'sim')}
-        />
-        <p className="hint">
-          Horizontal, vertical e cartela cheia valem sempre. Quem bate numa linha só ganha de novo, na
-          mesma cartela, com cartela cheia.
-        </p>
-      </section>
+      <RulesFields rules={rules} onChange={(part) => setRules({ ...rules, ...part })} />
 
       <section className="group">
         <h2>Dinheiro (opcional)</h2>

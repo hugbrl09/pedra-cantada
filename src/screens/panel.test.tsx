@@ -19,14 +19,14 @@ describe('painel', () => {
     await callBalls('B 7', 'N 42', 'O 70');
     await tap('Desfazer O 70');
     await callBalls('B 7');
-    await tap(/por engano/);
+    await tap('Foi marcada por engano: desmarcar');
     expect(store.getSnapshot().matches[0]!.calls.map((call) => call.number)).toEqual([42]);
   });
 
   it('muda para 90 no meio do jogo', async () => {
     await startMatch();
     await callBalls('B 7');
-    await tap(/Mudar para 90/);
+    await tap('Saiu uma bola acima de 75? Mudar para 90 bolas');
     await callBalls('82');
     expect(screen.getByLabelText('Última bola').textContent).toContain('82');
     expect(store.getSnapshot().matches[0]!.calls).toHaveLength(2);

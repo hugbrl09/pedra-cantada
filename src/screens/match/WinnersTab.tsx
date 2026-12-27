@@ -7,6 +7,7 @@ import type { Win } from '../../domain/types';
 import { closedAtBall, findTies, PATTERN_LABEL, removeWin } from '../../domain/wins';
 import { store, useStore } from '../../app/store';
 import type { TabProps } from '../MatchScreen';
+import { RulesDialog } from './RulesDialog';
 
 const nameOf = (win: Win) => (win.playerName ? `${win.playerName} (${win.cardId})` : `Cartela ${win.cardId}`);
 
@@ -14,6 +15,7 @@ export function WinnersTab({ match, update, show }: TabProps) {
   const { matches } = useStore();
   const [removing, setRemoving] = useState<Win | null>(null);
   const [ending, setEnding] = useState(false);
+  const [changingRules, setChangingRules] = useState(false);
   const finished = match.finishedAt !== null;
   const ties = findTies(match);
   const hasFull = match.wins.some((win) => win.pattern === 'cheia');
@@ -109,16 +111,22 @@ export function WinnersTab({ match, update, show }: TabProps) {
           >
             Encerrar partida
           </button>
+          <button type="button" className="link" onClick={() => setChangingRules(true)}>
+            Mudar as regras desta partida
+          </button>
         </>
       )}
       {finished && otherActive && (
         <p className="hint">Reabrir esta encerra a partida que está em andamento.</p>
       )}
 
+      {changingRules && (
+        <RulesDialog match={match} update={update} onClose={() => setChangingRules(false)} />
+      )}
       {removing && (
         <Confirm
           title="Remover esta vitória?"
-          text={`${nameOf(removing)}, ${PATTERN_LABEL[removing.pattern].toLowerCase()}. A cartela volta a poder bater em linha. As bolas chamadas não mudam.`}
+          text={`${nameOf(removing)}, ${PATTERN_LABEL[removing.pattern].toLowerCase()}. A cartela pode ganhar com ela de novo. As bolas chamadas não mudam.`}
           confirmLabel="Remover vitória"
           onClose={() => setRemoving(null)}
           onConfirm={() => {

@@ -1089,6 +1089,29 @@ input[aria-invalid='true'] {
   background: var(--white);
 }
 
+.rules,
+.rules .rule {
+  display: flex;
+  flex-direction: column;
+}
+
+.rules {
+  gap: 22px;
+}
+
+.rules .rule {
+  gap: 10px;
+}
+
+.rules + .hint {
+  margin-top: 22px;
+}
+
+.rules h2 {
+  margin: 0;
+  font-size: 1.0625rem;
+}
+
 .dialog-actions {
   display: flex;
   justify-content: flex-end;

@@ -22,7 +22,10 @@ const isCount = (value: unknown): value is number =>
 const isBall = (value: unknown): value is number =>
   isCount(value) && value >= 1 && value <= 90;
 
-function isMatch(value: unknown): value is Match {
+/** Partidas salvas antes de a regra virar opção não têm o campo. */
+type StoredMatch = Omit<Match, 'oneLinePerCard'> & { oneLinePerCard?: boolean };
+
+function isMatch(value: unknown): value is StoredMatch {
   if (!isObject(value) || !isObject(value.cash)) return false;
   const { calls, wins, tieBreaks, cash } = value;
   return (
@@ -31,6 +34,7 @@ function isMatch(value: unknown): value is Match {
     (value.finishedAt === null || isCount(value.finishedAt)) &&
     (value.globeSize === 75 || value.globeSize === 90) &&
     typeof value.allowDiagonal === 'boolean' &&
+    (value.oneLinePerCard === undefined || typeof value.oneLinePerCard === 'boolean') &&
     Array.isArray(calls) &&
     calls.every((call) => isObject(call) && isBall(call.number) && isCount(call.at)) &&
     Array.isArray(wins) &&
@@ -80,7 +84,9 @@ export function createLocalRepository(storage: Storage): Repository {
         if (matches.length !== data.matches.length) {
           storage.setItem(BACKUP_KEY, raw);
         }
-        return { matches };
+        return {
+          matches: matches.map((match) => ({ ...match, oneLinePerCard: match.oneLinePerCard ?? false })),
+        };
       } catch {
         try {
           if (raw !== null) storage.setItem(BACKUP_KEY, raw);

@@ -21,9 +21,12 @@ depois de aberto uma vez. As partidas ficam salvas só no próprio celular.
 - Cartela 5x5 com FREE no meio, de 1 a 75: B até 15, I até 30, N até 45, G até 60 e O até 75.
 - O globo pode ter 75 ou 90 bolas. As de 76 a 90 não existem na cartela.
 - Valem horizontal, vertical, cartela cheia e, se escolhido na criação, diagonal.
-- A regra é por cartela, não por pessoa: a cartela que já bateu numa linha só ganha
-  de novo com cartela cheia.
+- Quantas linhas cada cartela pode ganhar também se escolhe: sem limite, ou uma só, e aí
+  ela só ganha de novo com cartela cheia. O limite é por cartela, não por pessoa.
+- As duas escolhas podem mudar com a partida andando, em Ganhadores.
 - As bolas da pedra maior não contam como chamadas.
+
+O que vem pela frente está no [roadmap](ROADMAP.md).
 
 ## Rodar
 

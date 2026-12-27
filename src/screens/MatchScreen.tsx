@@ -3,8 +3,9 @@ import { useWakeLock } from '../app/device';
 import { formatDay } from '../app/format';
 import { go, matchHash, replaceWith, TABS, type MatchView, type Tab } from '../app/route';
 import { store } from '../app/store';
-import { cellsOf, EMPTY_CARD, type Card, type CardLine } from '../domain/card';
+import { cellsOf, EMPTY_CARD, nextEmptyCell, type Card, type CardLine } from '../domain/card';
 import type { Match } from '../domain/types';
+import { allowedPatterns } from '../domain/wins';
 import { BallsTab } from './match/BallsTab';
 import { CashTab } from './match/CashTab';
 import { CheckTab } from './match/CheckTab';
@@ -46,6 +47,10 @@ export interface TabProps {
 export function MatchScreen({ match, view }: { match: Match; view: MatchView }) {
   // Fica aqui para a conferência sobreviver a uma espiada no painel.
   const [draft, setDraft] = useState<CheckDraft>(EMPTY_DRAFT);
+  // A diagonal pode ser desligada com uma conferência aberta nela.
+  const usableDraft = allowedPatterns(match).includes(draft.line.pattern)
+    ? draft
+    : { ...draft, line: FIRST_LINE, activeCell: nextEmptyCell(draft.card, FIRST_LINE) };
   const finished = match.finishedAt !== null;
   useWakeLock(!finished);
 
@@ -69,7 +74,7 @@ export function MatchScreen({ match, view }: { match: Match; view: MatchView }) 
 
       <main className="match-main">
         {view === 'painel' && <PanelTab {...props} />}
-        {view === 'conferir' && <CheckTab {...props} draft={draft} setDraft={setDraft} />}
+        {view === 'conferir' && <CheckTab {...props} draft={usableDraft} setDraft={setDraft} />}
         {view === 'bolas' && <BallsTab {...props} />}
         {view === 'ganhadores' && <WinnersTab {...props} />}
         {view === 'caixa' && <CashTab {...props} />}

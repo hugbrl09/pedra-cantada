@@ -32,6 +32,16 @@ describe('salvamento', () => {
     expect(storage.getItem(BACKUP_KEY)).toBe(raw);
   });
 
+  it('abre partidas salvas antes de a regra de linhas virar opção', () => {
+    const match = matchWith([7, 42]);
+    // O JSON deixa de fora o que é undefined, como era o arquivo antigo.
+    const old = JSON.stringify({ version: 1, matches: [{ ...match, oneLinePerCard: undefined }] });
+    expect(old).not.toContain('oneLinePerCard');
+    storage.setItem(STORAGE_KEY, old);
+    expect(createLocalRepository(storage).load().matches).toEqual([{ ...match, oneLinePerCard: false }]);
+    expect(storage.getItem(BACKUP_KEY)).toBeNull();
+  });
+
   it('avisa quando o aparelho não grava', () => {
     const full = { getItem: () => null, setItem: () => { throw new Error('cheio'); } } as unknown as Storage;
     const store = createStore(createLocalRepository(full));

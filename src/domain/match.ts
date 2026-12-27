@@ -4,6 +4,7 @@ import {
   type GlobeSize,
   type Letter,
   type Match,
+  type Rules,
 } from './types';
 
 /** Maior número impresso nas cartelas 5x5 com FREE. */
@@ -34,11 +35,10 @@ export function isInGlobe(match: Match, number: number): boolean {
   return Number.isInteger(number) && number >= 1 && number <= match.globeSize;
 }
 
-export interface NewMatchInput {
+export interface NewMatchInput extends Rules {
   id: string;
   now: number;
   globeSize: GlobeSize;
-  allowDiagonal: boolean;
   cash: CashBox;
 }
 
@@ -49,6 +49,7 @@ export function createMatch(input: NewMatchInput): Match {
     finishedAt: null,
     globeSize: input.globeSize,
     allowDiagonal: input.allowDiagonal,
+    oneLinePerCard: input.oneLinePerCard,
     calls: [],
     wins: [],
     tieBreaks: [],
